@@ -521,7 +521,7 @@ main,section{position:absolute;top:50%;left:50%;translate:-50% -50%}
 main{width:23rem;height:42rem;transition:opacity .22s}
 main[inert]{opacity:0;pointer-events:none}
 header,#work,footer,#stage,#label{position:absolute;left:50%;translate:-50% 0;width:100%}
-header,button,nav,#rack,dialog>div,#stars{display:flex;align-items:center;justify-content:center;gap:.44rem}
+header,button,nav,#modes,dialog>div,#stars{display:flex;align-items:center;justify-content:center;gap:.44rem}
 header{top:0;justify-content:space-between;width:94%}
 h1,h2,p{margin:0;text-align:center}
 h1{font:900 1.5rem/1 var(--uk-font);color:#fffef5;text-shadow:0 .15em #20535a,.055em 0 #20535a,-.055em 0 #20535a,0 -.06em #20535a}
@@ -534,18 +534,10 @@ button.coral{background:linear-gradient(#ff8460,#cf413e)}
 button.gold{background:linear-gradient(#ffac36,#d4630b)}
 .uk-ic{width:1.45rem;height:1.45rem;margin:0}
 #orders{gap:.25rem;padding-inline:.45rem}
-#stage{top:8.45%;height:27%;pointer-events:none}
+#stage{top:8.45%;height:27%;cursor:grab;touch-action:none}
 #label,#note,section,dialog{background:#fff9e9;border:.18rem solid white;border-radius:1.55rem;box-shadow:inset 0 -.22rem #f3ddb9,0 .26rem #215c5e55}
-#label{top:7%;width:max-content;font-size:.92rem;padding:.21rem 1.08rem .4rem}
+#label{bottom:2.5%;left:69%;width:max-content;font-size:.77rem;padding:.12rem .76rem .22rem}
 #work{top:35%;height:49%}
-#rack{height:18%;gap:.28rem}
-#rack button{border-radius:.78rem;background:#fff9df;padding:.15rem;min-width:0;width:16%;height:86%;position:relative;box-shadow:inset 0 -.2rem #ebcca3,0 .2rem #22575865}
-#rack button[aria-pressed=true]{background:#dcfff0;box-shadow:0 0 0 .16rem #008775,0 .3rem #075a56;translate:0 -.14rem}
-#rack button.good{background:#0e9e82;box-shadow:inset 0 -.2rem #157969}
-#rack button.bad{background:#fa724b;box-shadow:inset 0 -.2rem #c34a32}
-#rack svg{height:82%;width:96%;overflow:visible}
-#rack i{position:absolute;right:-6%;top:-12%;width:1.15rem;height:1.15rem;border-radius:50%;background-color:#00796d;border:.09rem solid white}
-#rack .bad i{background-color:#d94231}
 #bench{position:absolute;left:50%;top:60%;translate:-50% -50%;border-radius:1rem;background:#84492e;box-shadow:0 0 0 .2rem #733e31,0 0 0 .58rem #fed182,0 .24rem 0 .69rem #b06036,0 .53rem 0 .67rem #763d2b,0 .77rem .15rem .66rem #19575355}
 #board{width:100%;height:100%;display:block;border-radius:.94rem;touch-action:none;cursor:crosshair;overflow:visible}
 #board *{pointer-events:none}
@@ -574,9 +566,8 @@ article span i.uk-ic{width:1rem;height:1rem}
 @media(min-aspect-ratio:1.17){
  :root{--u:min(.101vw,.192dvh,1.52px)}
  main{width:48rem;height:25rem}
- #stage,footer,header,#label{left:25%}
+ #stage,footer,header{left:25%}
  header{top:1%;width:45%}
- #label{top:15%}
  #stage{top:17%;width:48%;height:51%}
  footer{width:48%;bottom:1%;gap:.46rem}
  #work{width:46%;top:5%;height:87%;left:75%}
@@ -586,7 +577,7 @@ article span i.uk-ic{width:1rem;height:1rem}
  #stars .uk-ic{width:1.78rem;height:1.78rem}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-#tool,#loose,#sockets{position:fixed;pointer-events:none;z-index:3}
+#tool,#loose{position:fixed;pointer-events:none;z-index:3}
 #tool{width:5.3rem;height:3.975rem;translate:-8% -91%}
 #tool i{width:100%;transform-origin:8% 91%;animation:stroke .25s ease-in-out infinite alternate}
 #tool.flip i{scale:-1 1}
@@ -594,22 +585,26 @@ article span i.uk-ic{width:1rem;height:1rem}
 @keyframes stroke{to{transform:translate(.36rem,-.24rem) rotate(-6deg)}}
 #loose{translate:-50% -64%;filter:drop-shadow(0 .4rem .2rem #48231778);rotate:-4deg}
 #loose svg{width:100%;height:100%;overflow:visible}
-#sockets{inset:0;z-index:2}
-#sockets b{position:absolute;translate:-50% -50%;width:1.16rem;height:1.16rem;background:#009980aa;box-shadow:0 0 0 .12rem #116454;border:.17rem solid #fff;border-radius:50%}
-#sockets b.hot{background:#f39828;scale:1.37}
-#rack button.target{background:#c3ffe0;box-shadow:0 0 0 .16rem #067263}
-#rack button.hot{background:#ffda72;translate:0 -.29rem;box-shadow:0 0 0 .2rem #eb8425}
-#rack button.good,#rack button.bad{cursor:pointer}
-#board{cursor:grab}
-#board:active{cursor:grabbing}
 #work,#bench{touch-action:none}
 .woodchip{position:absolute;pointer-events:none;background:#ffcb68;border:.07rem solid #9a532d;width:.52rem;height:.26rem;border-radius:.16rem;z-index:2}
 #loose{transition:scale .1s,opacity .1s}
 #loose.snapping{scale:.46;opacity:.62;rotate:0deg}
-#sockets{z-index:4}
-#tool.grab{pointer-events:auto;touch-action:none;cursor:grab}
 #bench::before{content:"";position:absolute;inset:-.49rem;touch-action:none}
 #board{position:relative}
+#stage:active,#board:active{cursor:grabbing}
+#sample{position:absolute;bottom:3%;left:31%;translate:-50% 0;white-space:nowrap;display:flex;align-items:center;gap:.23rem;background:#126258e6;color:white;border-radius:1rem;font-size:.77rem;padding:.17rem .56rem;pointer-events:none}
+#sample i{width:1rem;height:1rem}
+#label{pointer-events:none}
+#modes{height:18%;gap:.4rem}
+#modes button{font-size:.93rem;gap:.28rem;padding-inline:.85rem}
+#modes button[aria-pressed=false]{color:#20645e;background:#fff6dc;text-shadow:none}
+#modes button[aria-pressed=false] .uk-ic{border-radius:50%;background-color:#20726c}
+#modes .uk-ic-handsaw{width:1.8rem}
+#direction i{rotate:90deg}
+#board.assembling{cursor:grab}
+#tool.rest i{animation:none}
+#loose.snapping{opacity:.22}
+#note{font-size:.88rem}
 </style>
 <script>/*!
 The MIT License
@@ -6700,9 +6695,53 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
     }
     b.strain=old;
   }
-  A.carpentry={chair,examples};
+  // Extrude the actual sawn contour. No rectangular replacement is used on
+  // the finished model. Local X is across the board and local Y runs up.
+  function plank(p,theme=0){
+    const seat=p.kind==='seat',leg=p.kind==='leg',d=seat?.32:leg?.38:.25;
+    const shape=new T.Shape();
+    p.poly.forEach(([x,y],i)=>shape[i?'lineTo':'moveTo'](x,-y));
+    shape.closePath();
+    const geo=new T.ExtrudeGeometry(shape,{depth:d,bevelEnabled:false,steps:1});
+    const {position,uv}=geo.attributes;
+    for(let i=0;i<position.count;i++){
+      const x=position.getX(i),y=position.getY(i);
+      uv.setXY(i,.5+x/p.w,.5+y/p.h);
+      position.setXYZ(i,leg?(x-p.offset)*.57:seat?x:x-p.offset,
+        seat?y:y+(leg?-p.h/2:p.h/2),position.getZ(i)-(seat?0:d/2));
+    }
+    geo.computeVertexNormals();
+    const grain=A.texture((ctx,s)=>{
+      const paint='#'+colours[theme%colours.length].toString(16).padStart(6,'0');
+      ctx.fillStyle=leg?'#f4a14c':seat?'#ffce72':paint;
+      ctx.fillRect(0,0,s,s);
+      ctx.strokeStyle='#91482733';ctx.lineWidth=1.5;
+      for(let i=0;i<14;i++){
+        const y=i*s/14;
+        ctx.beginPath();ctx.moveTo(0,y);ctx.bezierCurveTo(s*.35,y+9*Math.sin(i),s*.63,y-6,s,y+2);ctx.stroke();
+      }
+      ctx.fillStyle=leg?paint:'#ffdf8b';
+      ctx.fillRect(0,leg?s*.85:0,s,leg?s*.15:s*.065);
+    });
+    const mat=new T.MeshPhongMaterial({map:grain,shininess:12,specular:0x191610});
+    const side=new T.MeshPhongMaterial({color:seat?0xc47335:0xb76437,shininess:10});
+    const mesh=new T.Mesh(geo,[mat,side]);
+    if(seat)mesh.rotation.x=-Math.PI/2;
+    mesh.castShadow=mesh.receiveShadow=true;
+    mesh.position.set(p.x||0,p.kind==='back'?.32:0,p.z||0);
+    return mesh;
+  }
+  function disposePlank(mesh){
+    mesh.geometry.dispose();
+    for(const m of mesh.material){m.map?.dispose();m.dispose();}
+    mesh.parent?.remove(mesh);
+  }
+  const sample={kind:'seat',w:3,h:2,poly:[[-1.5,-.88],[1.5,-1],[1.37,.8],[.4,.94],[-.4,.82],[-1.4,1]]};
+  A.carpentry={chair,examples,plank,disposePlank,sample};
+
   const place=A.place;
   A.catalog['木作']=Object.fromEntries(Object.entries(examples).map(([id,[name]])=>[id,name]));
+  A.catalog['木作'].freePlank='手鋸木料';
   A.place=(garden,id,x,y,z,t,theme)=>{
     if(!Object.hasOwn(examples,id))return place(garden,id,x,y,z,t,theme);
     const [,w,d,l,back]=examples[id];
@@ -6710,177 +6749,171 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
   };
 })(IslandArt,THREE);
 </script>
+<script>// Polygons live in board coordinates. Adjacent pieces share the exact same
+// chain of points, traversed in opposite directions.
+((root)=>{
+  const {abs,min,max,hypot}=Math,eps=1e-7;
+  const sub=(p,q)=>[p[0]-q[0],p[1]-q[1]];
+  const cross=(p,q)=>p[0]*q[1]-p[1]*q[0];
+  const distance=(a,b)=>hypot(...sub(a,b));
+  const area=P=>P.reduce((n,p,i)=>n+cross(p,P[(i+1)%P.length]),0)/2;
+  function inside(P,[x,y]){
+    let odd=false;
+    for(let i=0,j=P.length-1;i<P.length;j=i++){
+      const [a,b]=P[i],[u,v]=P[j];
+      if((b>y)!==(v>y)&&x<(u-a)*(y-b)/(v-b)+a)odd=!odd;
+    }
+    return odd;
+  }
+  function nearest(p,a,b){
+    const [dx,dy]=sub(b,a);
+    const t=max(0,min(1,((p[0]-a[0])*dx+(p[1]-a[1])*dy)/(dx*dx+dy*dy||1)));
+    return [a[0]+dx*t,a[1]+dy*t];
+  }
+  function edge(P,p){
+    let best=Infinity,point;
+    P.forEach((a,i)=>{
+      const q=nearest(p,a,P[(i+1)%P.length]),d=distance(p,q);
+      if(d<best){best=d;point=q;}
+    });
+    return {point,d:best};
+  }
+  function simplify(line,tol=.012){
+    if(line.length<3)return line;
+    let best=tol,index;
+    for(let i=1;i<line.length-1;i++){
+      const d=distance(line[i],nearest(line[i],line[0],line.at(-1)));
+      if(d>best){best=d;index=i;}
+    }
+    if(!index)return [line[0],line.at(-1)];
+    return simplify(line.slice(0,index+1),tol).slice(0,-1).concat(simplify(line.slice(index),tol));
+  }
+  function intersection(p,q,a,b){
+    const v=sub(q,p),u=sub(b,a),r=sub(a,p),s=cross(v,u);
+    if(abs(s)<eps)return;
+    const t=cross(r,u)/s,f=cross(r,v)/s;
+    if(t>=-eps&&t<=1+eps&&f>=-eps&&f<=1+eps)return {t,f,p:[p[0]+v[0]*t,p[1]+v[1]*t]};
+  }
+  function clean(P){
+    const out=P.filter((p,i)=>distance(p,P[(i+1)%P.length])>eps);
+    if(out.length<3)return [];
+    return out.filter((p,i)=>distance(p,nearest(p,out[(i+out.length-1)%out.length],out[(i+1)%out.length]))>eps);
+  }
+  function split(P,line){
+    const hits=[];
+    for(let j=1;j<line.length;j++)for(let i=0;i<P.length;i++){
+      const h=intersection(line[j-1],line[j],P[i],P[(i+1)%P.length]);
+      if(h)hits.push({p:h.p,t:j-1+h.t,s:i+h.f});
+    }
+    hits.sort((a,b)=>a.t-b.t);
+    for(let j=1;j<hits.length;j++){
+      const a=hits[j-1],b=hits[j];
+      if(distance(a.p,b.p)<.02)continue;
+      const cut=[a.p,...line.filter((_,k)=>k>a.t+eps&&k<b.t-eps),b.p];
+      const mid=cut[0].map((v,i)=>(v+cut[1][i])/2);
+      if(!inside(P,mid))continue;
+      function rim(u,v){
+        const pts=[];
+        let end=v.s;
+        if(end<u.s)end+=P.length;
+        for(let k=Math.floor(u.s+eps)+1;k<end-eps;k++)pts.push(P[k%P.length]);
+        return pts;
+      }
+      const left=clean(cut.concat(rim(b,a))),right=clean(cut.slice().reverse().concat(rim(a,b)));
+      if(min(area(left),area(right))<.012||abs(area(left)+area(right)-area(P))>.0001)continue;
+      // Continue past the exit for a stroke crossing a concavity twice.
+      const tail=[b.p,...line.filter((_,k)=>k>b.t+eps)];
+      return [left,right].flatMap(Q=>tail.length>1?split(Q,tail):[Q]);
+    }
+    return [P];
+  }
+  function saw(pieces,raw){
+    if(raw.length<2)return pieces;
+    const line=simplify(raw);
+    for(let j=1;j<line.length;j++)for(let k=1;k<j-1;k++)
+      if(intersection(line[j-1],line[j],line[k-1],line[k]))return null;
+    return pieces.flatMap(poly=>split(poly,line));
+  }
+  function bounds(P){
+    const xs=P.map(p=>p[0]),ys=P.map(p=>p[1]);
+    return {x:min(...xs),y:min(...ys),w:max(...xs)-min(...xs),h:max(...ys)-min(...ys)};
+  }
+  // Keep the actual contour. Quarter turns let a horizontal cut stand up.
+  function orient(poly,kind){
+    let P=poly;
+    const {w,h}=bounds(P);
+    if(kind==='leg'?w>h:h>w)P=P.map(([x,y])=>[-y,x]);
+    const b=bounds(P);
+    return {w:b.w,h:b.h,poly:P.map(([x,y])=>[x-b.x-b.w/2,y-b.y-b.h/2])};
+  }
+  const api={area,inside,edge,saw,bounds,orient,distance,simplify};
+  if(typeof module==='object')module.exports=api;else root.Wood=api;
+})(globalThis);
+</script>
 <script>((root)=>{
-  // Stock width and depth, seat width and depth, leg length, backrest height, unusable cells.
+  // Stock width and depth, seat width and depth, leg length, backrest height.
   const orders=[
-    ['水豚小方凳','Little stool','capybarab',4,3,2,2,2,0,[]],
-    ['柴犬長凳','Picnic bench','shibab',5,3,3,2,2,0,[4]],
-    ['小雞餐椅','Dining chair','chickenb',4,4,2,2,2,2,[]],
-    ['小猴高腳凳','Tall stool','monkeyb',4,4,2,2,3,0,[]],
-    ['賞花長凳','Garden bench','yuzu',5,4,4,2,2,1,[]],
-    ['水手高腳椅','Deck chair','sailor',5,4,2,2,3,2,[]],
-    ['星夜沙發','Moon sofa','magus',6,4,3,2,2,2,[0,8,15,23]],
-    ['森林雙人椅','Forest bench','capybarab',6,5,4,2,3,2,[22,23]]
-  ].map(([zh,en,actor,w,h,x,z,l,b,holes],id)=>({id,zh,en,actor,w,h,x,z,l,b,holes,
-    parts:[[x,z],[l,1],[l,1],[l,1],[l,1],...(b?[[x,b]]:[])]}));
-  function rect(o,a,b){
-    const x=Math.min(a%o.w,b%o.w),y=Math.floor(Math.min(a,b)/o.w);
-    const w=Math.abs(a%o.w-b%o.w)+1,h=Math.abs(Math.floor(a/o.w)-Math.floor(b/o.w))+1;
-    const cells=Array.from({length:w*h},(_,i)=>x+i%w+(y+Math.floor(i/w))*o.w);
-    return {x,y,w,h,cells,mask:cells.reduce((m,i)=>m|1<<i,0)};
+    ['水豚小方凳','Little stool','capybarab',4,3,2,2,2,0],
+    ['柴犬長凳','Picnic bench','shibab',5,3,3,2,2,0],
+    ['小雞餐椅','Dining chair','chickenb',4,4,2,2,2,2],
+    ['小猴高腳凳','Tall stool','monkeyb',4,4,2,2,3,0],
+    ['賞花長凳','Garden bench','yuzu',5,4,4,2,2,1],
+    ['水手高腳椅','Deck chair','sailor',5,4,2,2,3,2],
+    ['星夜沙發','Moon sofa','magus',6,4,3,2,2,2],
+    ['森林雙人椅','Forest bench','capybarab',6,5,4,2,3,2]
+  ].map(([zh,en,actor,w,h,x,z,l,b],id)=>({id,zh,en,actor,w,h,x,z,l,b}));
+  const W=typeof module==='object'?require('./saw'):root.Wood;
+  const {abs,min,max,hypot}=Math;
+  const stock=o=>[[0,0],[o.w,0],[o.w,o.h],[0,o.h]];
+  function join(raw,kind,x=0,z=0){
+    const shape=W.orient(raw,kind);
+    const end=side=>{
+      const points=shape.poly.filter(p=>side*p[1]>=shape.h*.36);
+      return points.reduce((s,p)=>s+p[0],0)/points.length;
+    };
+    const offset=end(kind==='leg'?-1:1);
+    const skew=kind==='seat'?0:(end(kind==='leg'?1:-1)-offset);
+    return {...shape,raw,kind,x,z,offset,skew};
   }
-  const used=(o,cuts)=>cuts.reduce((m,c)=>m|c.mask,o.holes.reduce((m,i)=>m|1<<i,0));
-  const exact=(o,i,r)=>Math.max(r.w,r.h)===o.parts[i][0]&&Math.min(r.w,r.h)===o.parts[i][1];
-  function check(o,cuts,i,r){
-    if(r.mask&used(o,cuts))return 'occupied';
-    const width=Math.min(r.w,r.h);
-    if(i>0&&i<5&&width!==1)return 'strip';
-    if(!i&&width<2)return 'narrow';
-    return exact(o,i,r)?'fit':'off';
-  }
-  function plans(o,i){
-    const [w,h]=o.parts[i],list=[];
-    for(const [a,b] of w===h?[[w,h]]:[[w,h],[h,w]]){
-      for(let y=0;y+b<=o.h;y++)for(let x=0;x+a<=o.w;x++){
-        const r=rect(o,x+y*o.w,x+a-1+(y+b-1)*o.w);
-        if(!(r.mask&used(o,[])))list.push({...r,i});
-      }
-    }
-    return list;
-  }
-  const moves=orders.map(o=>o.parts.map((_,i)=>plans(o,i)));
-  function solve(o,cuts=[],first=0,kerfs=new Set()){
-    if(cuts.some(c=>!exact(o,c.i,c)))return null;
-    const pending=o.parts.map((_,i)=>i).filter(i=>!cuts.some(c=>c.i===i));
-    pending.sort((a,b)=>a===first?-1:b===first?1:moves[o.id][a].length-moves[o.id][b].length);
-    // A planned component cannot cross any previously sawn edge.
-    const slots=pending.map(i=>moves[o.id][i].filter(c=>{
-      for(const key of kerfs)if((c.mask&(1<<(key>>5)))&&(c.mask&(1<<(key%32))))return false;
-      return true;
-    }));
-    const seen=new Set();
-    function search(k,mask){
-      if(k===pending.length)return [];
-      if(seen.has(mask))return null;
-      for(const c of slots[k]){
-        if(c.mask&mask)continue;
-        const tail=search(k+1,mask|c.mask);
-        if(tail)return [c,...tail];
-      }
-      seen.add(mask);
-      return null;
-    }
-    return search(0,used(o,cuts));
-  }
-  function inspect(o,cuts){
-    const lengths=cuts.filter(c=>c.i>=1&&c.i<=4).sort((a,b)=>a.i-b.i).map(c=>Math.max(c.w,c.h));
-    const bad=cuts.filter(c=>!exact(o,c.i,c)).map(c=>c.i);
-    return {lengths,bad,uneven:new Set(lengths).size>1,ok:cuts.length===o.parts.length&&!bad.length};
-  }
-  // A rigid seat on four unilateral supports. Find the lowest angle of the
-  // seat under a shifting load. The highest touching foot fixes elevation.
-  function settle(lengths,halfX,halfZ,loadX,loadZ){
+  const feet=parts=>parts.filter(p=>p.kind==='leg').map(p=>({x:p.x+.56*p.skew,z:p.z,h:p.h}));
+  // For a proposed angle, the lowest foot must touch the floor. Minimize
+  // gravitational potential at the customer's changing centre of pressure.
+  function support(points,loadX,loadZ){
+    if(!points.length)return {a:0,b:0,lift:0};
     let best=Infinity,pose;
-    for(let ix=-6;ix<=6;ix++)for(let iz=-6;iz<=6;iz++){
-      const a=ix*.065,b=iz*.065;
-      let lift=0;
-      for(let i=0;i<4;i++)lift=Math.max(lift,lengths[i]-a*(i%2?halfX:-halfX)-b*(i<2?-halfZ:halfZ));
-      const potential=lift+a*loadX+b*loadZ+.06*(a*a+b*b);
-      if(potential<best){best=potential;pose={lift,a,b};}
+    for(let i=-9;i<=9;i++)for(let j=-9;j<=9;j++){
+      const a=i*.08,b=j*.08;
+      let lift=-Infinity;
+      for(const p of points)lift=max(lift,p.h-p.x*a-p.z*b);
+      const energy=lift+a*loadX+b*loadZ+.032*(a*a+b*b);
+      if(energy<best){best=energy;pose={a,b,lift};}
     }
     return pose;
   }
-  const api={orders,rect,used,check,exact,solve,inspect,settle};
+  function inspect(o,parts){
+    const seat=parts[0],points=feet(parts),up=parts.filter(p=>p.kind==='back');
+    const loads=[[1,1],[-1,1],[1,-1],[-1,-1],[0,0]];
+    let tilt=0,peak;
+    for(const [dx,dz] of loads){
+      const p=support(points,dx*seat.w*.15,dz*seat.h*.15);
+      if(!peak||hypot(p.a,p.b)>tilt){peak=p;tilt=hypot(p.a,p.b);}
+    }
+    const error=(n,target)=>abs(n/target-1);
+    const width=up.reduce((s,p)=>s+p.w,0);
+    const back=o.b?width?max(error(width,o.x),...up.map(p=>max(error(p.h,o.b),abs(p.z+seat.h*.4)/seat.h))):1:up.length?1:0;
+    const size=max(error(seat.w,o.x),error(seat.h,o.z),1-W.area(seat.poly)/(seat.w*seat.h));
+    const length=points.length?max(...points.map(p=>error(p.h,o.l))):1;
+    const unsupported=points.length<3||!W.inside(seat.poly,[0,0]);
+    const reason=unsupported?'support':tilt>.38?'tilt':size>.35?'seat':length>.38?'length':back>.42?'back':'ok';
+    const stars=reason!=='ok'?0:max(tilt,size,length,back)<.16?3:2;
+    return {points,peak,tilt,reason,stars,ok:!!stars,unsupported};
+  }
+  const api={orders,stock,join,inspect,feet,support};
   if(typeof module==='object')module.exports=api;else root.Joinery=api;
 })(globalThis);
 </script>
-<script>// Each kerf removes a shared edge between two cells. A stroke can leave an
-// unfinished cut or split any number of boards. No regions are selected.
-((J)=>{
-  function seams(o){
-    const result=[];
-    for(let y=0;y<o.h;y++)for(let x=0;x<o.w;x++){
-      const a=y*o.w+x;
-      function add(b,u,v,r,s){
-        if(!o.holes.includes(a)&&!o.holes.includes(b))
-          result.push({key:a*32+b,a,b,u,v,r,s});
-      }
-      if(x+1<o.w)add(a+1,x+1,y,x+1,y+1);
-      if(y+1<o.h)add(a+o.w,x,y+1,x+1,y+1);
-    }
-    return result;
-  }
-  const maps=J.orders.map(seams);
-  const has=(mask,i)=>!!(mask&(1<<i));
-  function chunks(o,kerfs){
-    const links=Array.from({length:o.w*o.h},()=>[]);
-    for(const e of maps[o.id])if(!kerfs.has(e.key)){
-      links[e.a].push(e.b);links[e.b].push(e.a);
-    }
-    const seen=new Set(o.holes),all=[];
-    for(let start=0;start<links.length;start++){
-      if(seen.has(start))continue;
-      const cells=[start];
-      seen.add(start);
-      for(const i of cells)for(const j of links[i])if(!seen.has(j)){cells.push(j);seen.add(j);}
-      const xs=cells.map(i=>i%o.w),ys=cells.map(i=>Math.floor(i/o.w));
-      const x=Math.min(...xs),y=Math.min(...ys);
-      const w=Math.max(...xs)-x+1,h=Math.max(...ys)-y+1;
-      const mask=cells.reduce((m,i)=>m|1<<i,0);
-      const clean=cells.length===w*h&&!maps[o.id].some(e=>kerfs.has(e.key)&&has(mask,e.a)&&has(mask,e.b));
-      all.push({cells,mask,x,y,w,h,clean});
-    }
-    return all;
-  }
-  function lineKey(o,x,y,u,v){
-    if(Math.abs(x-u)+Math.abs(y-v)!==1)return null;
-    const a=(Math.min(y,v)-(y===v?1:0))*o.w+Math.min(x,u)-(x===u?1:0);
-    return a*32+a+(y===v?o.w:1);
-  }
-  // Interpolate long moves, including low frame rate swipes. Only travel
-  // along one seam at a time, switching axes at the next junction.
-  function follow(o,origin,to){
-    const path=[];
-    let [x,y]=origin;
-    const u=Math.max(0,Math.min(o.w,Math.round(to[0]))),v=Math.max(0,Math.min(o.h,Math.round(to[1])));
-    while(x!==u||y!==v){
-      const horizontal=Math.abs(u-x)>=Math.abs(v-y);
-      const a=x+(horizontal?Math.sign(u-x):0),b=y+(horizontal?0:Math.sign(v-y));
-      const key=lineKey(o,x,y,a,b);
-      if(maps[o.id].some(e=>e.key===key))path.push(key);
-      x=a;y=b;
-    }
-    return {path,point:[x,y]};
-  }
-  function fits(o,cuts,part,p){
-    if(!p.clean||cuts.some(c=>c.i===part||c.mask===p.mask))return false;
-    const n=Math.min(p.w,p.h);
-    return part===0?n>=2:part===5?Math.max(p.w,p.h)>=2:n===1;
-  }
-  function hint(o,cuts,kerfs){
-    const plan=J.solve(o,cuts,0,kerfs);
-    if(!plan)return null;
-    const loose=chunks(o,kerfs);
-    const ready=plan.find(r=>loose.some(p=>p.mask===r.mask));
-    if(ready)return {piece:ready};
-    // Prefer the longest continuous through-cut in a valid partition.
-    const todo=maps[o.id].filter(e=>!kerfs.has(e.key)&&plan.some(p=>has(p.mask,e.a)!==has(p.mask,e.b)));
-    let longest=0,best=null;
-    for(const e of todo){
-      const dx=e.r-e.u,dy=e.s-e.v;
-      let length=1;
-      while(todo.some(f=>f.u===e.u+length*dx&&f.v===e.v+length*dy&&f.r-f.u===dx))length++;
-      if(length>longest){
-        longest=length;best={a:[e.u,e.v],b:[e.u+dx*length,e.v+dy*length]};
-      }
-    }
-    return best;
-  }
-  Object.assign(J,{maps,chunks,follow,fits,hint});
-})(typeof module==='object'?require('./rules.js'):Joinery);
-</script>
 <script>window.workshopScene=function(canvas,stage){
-  const A=IslandArt,{sin,cos,PI,max,min}=Math,{mix,smooth}=A;
+  const A=IslandArt,{sin,cos,PI,max,min,hypot}=Math,{mix,smooth}=A;
   const gl=canvas.getContext('webgl2',{antialias:true});
   if(!gl)return null;
   const world=new A.World(canvas,gl,{water:{banks:1,strength:.57}});
@@ -6888,7 +6921,7 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
   const actor=new A.Cast(world.scene,A.characterMaterial());
   const calm=matchMedia('(prefers-reduced-motion: reduce)');
   world.sun.shadow.mapSize.set(768,768);
-  let stock,pieces,focus,trial,elapsed=0,settled,prior=0,flash,age=0,callback;
+  let stock,pieces,assembling,trial,elapsed=0,settled,prior=0,flash,age=0,callback;
   let scale,offsetX,offsetY,roll=0,pitch=0;
   function resize(){
     const box=stage.getBoundingClientRect(),w=innerWidth,h=innerHeight;
@@ -6900,27 +6933,50 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
   }
   resize();addEventListener('resize',resize);
   const theta=.58;
-  function dimensions(){
-    const dims=stock.parts.map(([w,d],i)=>{
-      const r=pieces.find(c=>c.i===i);
-      return r?[max(r.w,r.h),min(r.w,r.h)]:[w,d];
-    });
-    const [sw,sd]=dims[0],ll=dims.slice(1,5).map(v=>v[0]);
-    const l=max(...ll),back=dims[5]?.[1]||0,bw=dims[5]?.[0]||0;
-    const unit=min(36,136/max(sw,bw),(back?105:117)/(l+back+.4));
-    return {sw,sd,ll,l,back,bw,unit,dx:sw*.5-.32,dz:sd*.5-.32};
+  const build=new THREE.Group(),model=new THREE.Group();
+  world.scene.add(build,model);
+  const sample=new A.Garden(model,world.materials);
+  let yaw=-.42,tilt=0,spin=-.25,ghost,proposal;
+  function dims(){
+    const seat=pieces[0],up=pieces.filter(p=>p.kind==='back');
+    const high=max(0,...up.map(p=>p.h));
+    const l=max(stock.l,...pieces.filter(p=>p.kind==='leg').map(p=>p.h));
+    const w=max(seat?.w||0,...up.map(p=>p.w));
+    const unit=min(44,145/max(w,1),120/(l+high+.3));
+    return {unit,l,high};
   }
-  // Orthographic projection of the model's attachment points at the workbench.
-  function sockets(){
-    const {dx,dz,l,back,unit}=dimensions();
+  function target(x,y){
     const r=stage.getBoundingClientRect(),k=r.width/460;
-    return stock.parts.map((_,i)=>{
-      const x=i===0||i===5?0:i%2?-dx:dx;
-      const z=i===0?0:i===5?-dz-.32:i<=2?-dz:dz;
-      const y=i===0?l+.4:i===5?l+.45+back*.61:l*.44;
-      const px=85+unit*(x*cos(-.4)+z*sin(-.4)),pz=15+unit*(z*cos(-.4)-x*sin(-.4));
-      return [r.x+r.width/2+k*px,r.y+r.height*.585+k*(pz*sin(theta)-(8+y*unit)*cos(theta))];
-    });
+    const px=(x-r.x-r.width/2)/k-88,py=(y-r.top-r.height*.585)/k;
+    if(Math.abs(px)>103||py< -153||py>74)return null;
+    if(!pieces.length)return [0,0];
+    const {unit,l}=dims(),seat=pieces[0];
+    const u=px/unit,v=((py+(8+(l+.32)*unit)*cos(theta))/sin(theta)-14)/unit;
+    let point=[u*cos(spin)-v*sin(spin),v*cos(spin)+u*sin(spin)];
+    if(!Wood.inside(seat.poly,point))point=Wood.edge(seat.poly,point).point;
+    return point.map(q=>q*.84);
+  }
+  function clearPreview(){
+    if(ghost)A.carpentry.disposePlank(ghost);
+    proposal=ghost=null;
+  }
+  function preview(p){
+    if(!p)return clearPreview();
+    if(!proposal||proposal.raw!==p.raw||p.kind!==proposal.kind){
+      clearPreview();ghost=A.carpentry.plank(p,stock.id%3);
+      for(const m of ghost.material){m.transparent=true;m.opacity=.74;m.color.set(0x75f6c5);}
+      build.add(ghost);
+    }
+    proposal=p;ghost.position.x=p.x;ghost.position.z=p.z;
+  }
+  function reference(){
+    const {x:w,z:d,b:back,l}=stock;
+    const unit=min(45,134/w,112/(l+back+.4));
+    const sb=sample.batch;
+    sb.begin();
+    A.carpentry.chair(sb,0,-(l+back+.4)*unit*.5,0,{
+      w,d,back,unit,legs:Array(4).fill(l),angle:0,theme:stock.id%3});
+    sb.end();
   }
   function draw(t){
     const testing=!!trial,progress=testing?smooth(0,.65,elapsed):0;
@@ -6958,36 +7014,57 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
       }
       b.put('tile',0xffbf62,side*137,22,-79,30,4,3);
     }
-    const {sw,sd,ll,l,back,bw,unit,dx,dz}=dimensions();
-    const leap=testing?smooth(.66,1.38,elapsed):0,impact=max(0,elapsed-1.38);
+    const {unit,l}=dims(),seat=pieces[0];
+    const {x:sampleW,z:d,b:back,l:leg}=stock;
+    const refHeight=min(45,134/sampleW,112/(leg+back+.4))*(leg+back+.4);
+    const viewTilt=tilt+(!testing&&!calm.matches&&!pieces.length?.015*sin(t):0);
+    const radius=.5*hypot(refHeight,min(134,45*sampleW));
+    model.position.set(-86,10+refHeight/2+Math.abs(sin(viewTilt))*(radius-refHeight/2),12);
+    model.rotation.set(viewTilt,yaw,0,'XYZ');
+    model.visible=progress<.97;
+    model.scale.setScalar(1-progress);
+    if(model.visible)b.shadow(-86,8.12,12,56,42);
+    const leap=testing?smooth(.56,1.29,elapsed):0,impact=max(0,elapsed-1.29);
     const jumped=leap===1,ok=trial?.ok;
-    const pos=mix(85,0,progress),feet=8;
-    const sway=calm.matches?.72:sin(impact*7+.7);
-    if(jumped&&trial.uneven){
-      const target=Joinery.settle(ll,dx,dz,sway*dx*.66,sway*dz*.57);
-      const rate=calm.matches?1:.27;
-      roll=mix(roll,Math.atan(target.a),rate);
-      pitch=mix(pitch,-Math.atan(target.b),rate);
+    const pos=mix(88,0,progress),feet=8;
+    const sway=calm.matches?1:sin(impact*6.5+.25);
+    let height=l;
+    if(testing){
+      const pts=trial.points;
+      if(jumped){
+        const q=Joinery.support(pts,.15*seat.w*sway,.15*seat.h*cos(impact*4.8));
+        const rate=calm.matches?1:.31;
+        const tip=trial.unsupported?.79:Math.atan((.6*q.a+.4*trial.peak.a)*(ok?1:1.45));
+        roll=mix(roll,tip,rate);
+        pitch=mix(pitch,trial.unsupported?.12:-Math.atan(.6*q.b+.4*trial.peak.b),rate);
+      }
+      const contact=max(.01,...pts.map(p=>p.h*cos(roll)*cos(pitch)-p.x*sin(roll)*cos(pitch)+p.z*sin(pitch)),
+        ...seat.poly.map(([x,z])=>-x*sin(roll)*cos(pitch)+z*sin(pitch)));
+      height=mix(l,contact,smooth(.25,.85,elapsed));
     }
-    const drop=cos(pitch)*cos(roll);
-    const height=max(...ll.map((v,i)=>drop*v-(i%2?dx:-dx)*sin(roll)*cos(pitch)+(i<2?-dz:dz)*sin(pitch)));
-    const arrival=stock.parts.map((_,i)=>{
-      if(calm.matches)return 0;
-      if(testing)return (1-smooth(.06*i,.42+.05*i,elapsed))*(i===0?1.3:.7);
-      return i===flash?.75*(1-smooth(0,.34,age)):0;
-    });
-    b.shadow(pos,8.12,15,sw*unit*.66,sd*unit*.67);
-    A.carpentry.chair(b,pos,feet,15,{w:sw,d:sd,legs:ll,bw,back,unit,height,pitch,roll,
-      pieces:pieces.map(c=>c.i),focus,arrival,theme});
+    build.position.set(pos,feet+unit*height,14);
+    build.rotation.set(pitch,spin+(testing?progress*(-.32-spin):0),roll,'YXZ');
+    build.scale.setScalar(unit);
+    if(seat)b.shadow(pos,8.12,14,seat.w*unit*.65,seat.h*unit*.7);
+    for(let i=0;i<pieces.length;i++){
+      const p=pieces[i],g=build.children[i];
+      g.position.y=(p.kind==='back'?.32:0)+(!calm.matches&&flash===i?.52*(1-smooth(0,.3,age)):0);
+    }
+    const joining=assembling||!!seat;
+    if(joining&&!testing&&!seat){
+      b.put('stump',0xca733c,88,10,14,67,4,65);
+      b.put('stump',0xffc669,88,15,14,65,3,63);
+      b.put('stump',0xfcf0bf,88,18,14,57,1,56);
+    }
     const step=calm.matches?0:sin(PI*leap);
     const weight=jumped?sin(impact*18)*Math.exp(-5*impact):0;
-    const wobble=jumped&&trial.uneven?sway:0;
-    const size=stock.actor==='chickenb'?31:34;
-    const ax=mix(-84,0,leap)+wobble*10;
-    const top=feet+unit*(height+.42);
+    const wobble=jumped&&!ok?sway:0;
+    const size=mix(joining?19:33,stock.actor==='chickenb'?30:33,leap);
+    const ax=mix(joining?0:88,0,leap)+wobble*9-21*sin(roll);
+    const top=feet+unit*(height+.32);
     const sit=smooth(.66,1,leap);
     const ay=mix(feet,top,leap)+step*55-sit*size*.34;
-    const az=13+leap*(back?unit*.57:unit*.21);
+    const az=mix(joining?-48:14,14+(pieces.some(p=>p.kind==='back')?unit*.46:unit*.12),leap);
     if(!jumped)b.shadow(ax,8.1,az,size*1.12,size);
     else b.shadow(ax,top+.4,az,size*.83,size*.66);
     actor.root.position.set(ax,ay,az);
@@ -7027,11 +7104,19 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
   }
   requestAnimationFrame(frame);
   return {
-    show(o,cuts,index,added){
-      stock=o;pieces=cuts;focus=index;flash=added;trial=null;age=elapsed=roll=pitch=0;
+    show(o,parts,mode,added){
+      clearPreview();
+      if(o!==stock){yaw=-.42;tilt=0;spin=-.25;stock=o;reference();}
+      pieces=parts;assembling=mode;flash=added;trial=null;age=elapsed=roll=pitch=0;
+      for(const child of [...build.children])A.carpentry.disposePlank(child);
+      for(const p of parts)build.add(A.carpentry.plank(p,stock.id%3));
     },
-    sit(result,end){trial=result;elapsed=0;settled=false;callback=end;},
-    resize,sockets,focus(i){focus=i;}
+    rotate(left,dx,dy){
+      if(left){yaw+=dx;tilt=max(-1.95,min(1.4,tilt+dy));}
+      else spin+=dx;
+    },
+    sit(result,end){clearPreview();trial=result;elapsed=0;settled=false;callback=end;},
+    resize,target,preview
   };
 };
 </script>
@@ -7043,10 +7128,13 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
   <button id="orders"><i class="uk-ic uk-ic-menu"></i><span></span></button>
   <h1></h1><button id="options" class="coral"><i class="uk-ic uk-ic-gear"></i></button>
  </header>
- <div id="stage"></div>
- <div id="label"></div>
+ <div id="stage"><span id="sample"></span><div id="label"></div></div>
  <div id="work">
-  <div id="rack"></div>
+  <div id="modes">
+   <button id="saw"><i class="uk-ic-handsaw"></i><span></span></button>
+   <button id="mount"><i class="uk-ic uk-ic-plus"></i><span></span></button>
+   <button id="direction"><i class="uk-ic uk-ic-swap"></i><span></span></button>
+  </div>
   <div id="bench">
    <svg id="board" tabindex="0" role="application" xmlns="http://www.w3.org/2000/svg"></svg>
   </div>
@@ -7054,12 +7142,12 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
  <footer><p id="note" role="status"></p>
   <nav>
    <button id="undo"><i class="uk-ic uk-ic-back"></i><span></span></button>
-   <button id="guide" class="gold"><i class="uk-ic uk-ic-bulb"></i><span></span></button>
+   <button id="test" class="gold"><i class="uk-ic uk-ic-play"></i><span></span></button>
    <button id="reset" class="coral"><i class="uk-ic uk-ic-retry"></i></button>
   </nav>
  </footer>
 </main>
- <div id="tool" hidden><i class="uk-ic-handsaw"></i></div><div id="loose" hidden></div><div id="sockets"></div>
+ <div id="tool" hidden><i class="uk-ic-handsaw"></i></div><div id="loose" hidden></div>
 
 <section id="result" hidden>
  <div id="stars"></div>
@@ -7070,10 +7158,10 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
 <dialog><div><h2></h2><button class="coral" id="close"><i class="uk-ic uk-ic-close"></i></button></div><article></article></dialog>
 <script>(()=>{
   const $=s=>document.querySelector(s),board=$('#board'),modal=$('dialog');
-  const {orders,solve,inspect,exact}=Joinery;
+  const {orders,inspect,join}=Joinery;
   const scene=workshopScene($('#sea'),$('#stage'));
   if(!scene){$('#game').textContent='需要 WebGL 2 · WebGL 2 required';return;}
-  const key='island.carpenter.v1',calm=matchMedia('(prefers-reduced-motion: reduce)');
+  const key='island.carpenter.free.v1',calm=matchMedia('(prefers-reduced-motion: reduce)');
   const player={id:0,best:orders.map(()=>0),en:!navigator.language.startsWith('zh'),sound:true,music:false};
   try{
     const d=JSON.parse(localStorage.getItem(key));
@@ -7085,8 +7173,8 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
   const tr=(zh,en)=>player.en?en:zh;
   const icon=name=>'<i class="uk-ic uk-ic-'+name+'" aria-hidden="true"></i>';
   const stars=n=>[1,2,3].map(i=>icon(i<=n?'star':'star0')).join('');
-  let o,active,cuts,down,anchor=false,hinted,phase,lesson=0,ac,music,cursor=0;
-  const part=i=>i===0?tr('椅面','seat'):i===5?tr('靠背','backrest'):tr('椅腳','leg');
+  let o,parts,loose,history,mode,up,down,pending,phase,ac,music,selected;
+  const W=Wood,stage=$('#stage'),bench=$('#bench'),tool=$('#tool'),floating=$('#loose');
   const name=item=>player.en?item.en:item.zh;
   const notice=text=>$('#note').textContent=text;
   function audio(){
@@ -7110,218 +7198,7 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
     cancel();
     if(document.hidden){music?.(null);ac?.suspend();}else if(ac)audio();
   });
-  function piece(i){
-    const [w,h]=o.parts[i],s=Math.min(52/w,32/h,17),x=(54-s*w)/2,y=(36-s*h)/2;
-    return '<svg viewBox="0 0 54 36" aria-hidden="true">'+Array.from({length:w*h},(_,j)=>
-      '<rect x="'+(x+j%w*s)+'" y="'+(y+Math.floor(j/w)*s)+'" width="'+(s-1)+'" height="'+(s-1)+'" rx="2.6" fill="'+(i===active?'#2bc9a6':'#ffbe55')+'" stroke="'+(i===active?'#086455':'#a05425')+'" stroke-width="1.5"/>').join('')+'</svg>';
-  }
-  function layout(){
-    const s=Math.min(19.1/o.w,14.25/o.h);
-    $('#bench').style.width=s*o.w+'rem';$('#bench').style.height=s*o.h+'rem';
-    board.setAttribute('viewBox','0 0 '+o.w*100+' '+o.h*100);
-    board.setAttribute('aria-label',tr('木板，方向鍵移動，空白鍵開關手鋸，P 選木料','Wood. Arrows move, Space toggles saw, P selects wood.'));
-    const W=o.w*100,H=o.h*100;
-    let paths='';
-    for(let j=0;j<o.h*7;j++){
-      const y=j*14+9;
-      paths+='<path d="M-8 '+y+' q50 '+(12*sin(j))+' 106 0 t113 0 t116 0 t122 0 t160 0" stroke="'+(j%2?'#ffa245':'#ffe49c')+'" stroke-width="'+(j%3+2)+'" opacity=".53" fill="none"/>';
-    }
-    const line=(x,y,u,v)=>'<path d="M'+x+' '+y+' L'+u+' '+v+'" stroke="#ae632e" stroke-dasharray="8 8" stroke-width="3.5" stroke-linecap="round"/>';
-    let grid='';
-    for(let x=100;x<W;x+=100)grid+=line(x,6,x,H-6);
-    for(let y=100;y<H;y+=100)grid+=line(6,y,W-6,y);
-    const knot=o.holes.map(i=>'<g transform="translate('+(i%o.w*100+50)+' '+(Math.floor(i/o.w)*100+50)+') rotate(-13)"><ellipse rx="41" ry="34" fill="#c47633"/><ellipse rx="36" ry="29" fill="#e29a4f"/><ellipse rx="29" ry="24" fill="#783d23"/><ellipse cy="4" rx="28" ry="19" fill="#994e2a"/><path d="M-10 -9L10 11M10 -9L-10 11" stroke="#ffe2a1" stroke-width="6" stroke-linecap="round"/></g>').join('');
-    board.innerHTML='<defs><linearGradient id="wood" x2=".18" y2="1"><stop stop-color="#ffe39a"/><stop offset=".56" stop-color="#ffcc72"/><stop offset="1" stop-color="#f4a653"/></linearGradient><clipPath id="round"><rect width="100%" height="100%" rx="18"/></clipPath></defs>'+
-      '<g clip-path="url(#round)"><rect width="100%" height="100%" fill="url(#wood)"/>'+paths+grid+knot+
-      '<rect width="100%" height="100%" rx="18" fill="none" stroke="#ffecab" stroke-width="7"/></g><g id="scraps"></g><g id="trace"></g>';
-  }
-  const {sin}=Math;
-  let kerfs,history,loose,selected,demoLine;
-  const {maps,chunks,follow,fits,hint}=Joinery;
-  const bp=(x,y)=>{
-    const b=board.getBoundingClientRect();
-    return [b.x+x/o.w*b.width,b.y+y/o.h*b.height];
-  };
   function pos(el,[x,y]){el.style.left=x+'px';el.style.top=y+'px';}
-  function tool(p){
-    const el=$('#tool');pos(el,p);el.hidden=false;
-    el.classList.toggle('flip',p[0]>innerWidth*.63);
-  }
-  function stop(){
-    cancelAnimationFrame(lesson);lesson=0;demoLine=null;
-    $('#tool').classList.remove('grab');$('#loose').classList.remove('snapping');$('#tool').hidden=$('#loose').hidden=true;
-    $('#sockets').replaceChildren();$('#trace')?.replaceChildren();
-    for(const b of document.querySelectorAll('#rack button'))b.classList.remove('target','hot');
-    if(o)scene.focus(active);
-  }
-  function drawWood(){
-    loose=chunks(o,kerfs).filter(p=>!cuts.some(c=>c.mask===p.mask));
-    const edges=maps[o.id].filter(e=>kerfs.has(e.key));
-    const path=edges.map(e=>'M'+e.u*100+' '+e.v*100+'L'+e.r*100+' '+e.s*100).join('');
-    let svg=cuts.map(c=>'<rect x="'+c.x*100+'" y="'+c.y*100+'" width="'+c.w*100+'" height="'+c.h*100+'" rx="7" fill="#8b4a2c"/>').join('');
-    // Open gaps and bevels are drawn only where actual teeth have passed.
-    svg+='<path d="'+path+'" stroke="#ffeba3" stroke-width="17" stroke-linecap="round"/>'+
-      '<path d="'+path+'" stroke="#60331f" stroke-width="11" stroke-linecap="round"/>';
-    for(const p of loose){
-      if(!p.clean||!o.parts.some((_,i)=>fits(o,cuts,i,p)&&exact(o,i,p)))continue;
-      svg+='<rect x="'+(100*p.x+8)+'" y="'+(100*p.y+8)+'" width="'+(100*p.w-16)+'" height="'+(100*p.h-16)+'" fill="#94efad" fill-opacity=".23" stroke="#138160" stroke-width="5" rx="12"/>';
-    }
-    $('#scraps').innerHTML=svg;
-  }
-  function prompt(){
-    if(cuts.some(c=>!exact(o,c.i,c)))return notice(tr('紅色零件尺寸不合，點它可拆回。','Tap a red part to remove it.'));
-    if(!solve(o,cuts,0,kerfs))return notice(tr('有一刀鋸過頭了，可以復原。','A cut went too far. Try Undo.'));
-    if(loose.some(p=>o.parts.some((_,i)=>fits(o,cuts,i,p)&&exact(o,i,p))))
-      return notice(tr('按住綠框內的木料，拖到椅子上。','Drag the green piece onto the chair.'));
-    notice(kerfs.size?tr('沿虛線繼續鋸，把木料分開。','Saw along the dashes to separate pieces.'):
-      o.holes.length?tr('沿虛線滑動手鋸，避開樹洞。','Saw along the dashes. Avoid knots.'):
-      tr('沿著虛線滑動，把木板鋸開。','Swipe along a dashed line to saw.'));
-  }
-  function keep(){history.push({kerfs:new Set(kerfs),cuts:[...cuts]});}
-  function show(added){
-    stop();down=selected=null;
-    active=o.parts.findIndex((_,i)=>!cuts.some(c=>c.i===i));
-    drawWood();$('#rack').replaceChildren();
-    o.parts.forEach((p,i)=>{
-      const c=cuts.find(c=>c.i===i),b=document.createElement('button');
-      b.id='part'+i;b.ariaLabel=(c?tr('拆下','Remove '):'')+part(i)+' '+p.join(' × ');
-      b.innerHTML=piece(i);
-      if(c){const good=exact(o,i,c);b.className=good?'good':'bad';b.innerHTML+=icon(good?'check':'close');}
-      b.onclick=()=>{
-        if(phase!=='cut'||down)return;
-        if(c){
-          keep();cuts=cuts.filter(r=>r.i!==i);show();tone(390);
-        }else if(selected)mount(selected,i);
-        else{
-          stop();scene.focus(i);
-          b.classList.add('target');
-          notice(tr('把鋸好的'+part(i)+'拖到這裡。','Drag the '+part(i)+' here.'));
-        }
-      };
-      $('#rack').append(b);
-    });
-    $('#undo').disabled=$('#reset').disabled=!history.length;
-    scene.show(o,cuts,active,added);
-    if(cuts.length===o.parts.length){test();return;}
-    prompt();
-  }
-  function mount(p,i){
-    if(i===undefined||!fits(o,cuts,i,p)){
-      cancel();notice(tr('拖到椅子亮點，或對應的圖樣。','Drop on a glowing joint or matching slot.'));return;
-    }
-    keep();cuts.push({...p,i});tone(...(exact(o,i,p)?[435,735]:[330,205]));show(i);
-  }
-  function sockets(p){
-    const targets=[],dots=$('#sockets');
-    dots.replaceChildren();
-    const points=scene.sockets();
-    o.parts.forEach((_,i)=>{
-      if(!fits(o,cuts,i,p))return;
-      const b=$('#part'+i),dot=document.createElement('b');
-      b.classList.add('target');pos(dot,points[i]);dots.append(dot);
-      targets.push({i,b,dot,p:points[i],ok:exact(o,i,p)});
-    });
-    return targets;
-  }
-  function pick(p,targets,x,y){
-    let best,score=Infinity;
-    for(const t of targets){
-      const r=t.b.getBoundingClientRect();
-      const d=Math.hypot(x-t.p[0],y-t.p[1]);
-      if(x>=r.left-3&&x<=r.right+3&&y>=r.top-4&&y<=r.bottom+5)return t;
-      const weight=d+(t.ok?0:15);
-      if(d<Math.max(42,$('#stage').clientWidth*.13)&&weight<score){best=t;score=weight;}
-    }
-    return best;
-  }
-  function floatWood(p){
-    const el=$('#loose'),s=Math.min(board.clientWidth/o.w,innerWidth*.34/p.w,innerHeight*.24/p.h);
-    el.style.width=s*p.w+'px';el.style.height=s*p.h+'px';
-    const w=p.w*100,h=p.h*100;
-    el.innerHTML='<svg viewBox="0 0 '+w+' '+h+'"><rect width="100%" height="100%" rx="13" y="8" fill="#ac5d2a"/>'+
-      '<rect width="100%" height="100%" rx="13" stroke="#fff6be" stroke-width="5" fill="#ffcc70"/>'+
-      Array.from({length:6*p.h},(_,j)=>'<path d="M6 '+(10+j*16)+'q'+w*.24+' '+sin(j)*15+' '+(w/2-6)+' 0t'+(w/2-6)+' 0" stroke="#e18b3a" stroke-width="4" fill="none" opacity=".45"/>').join('')+'</svg>';
-    el.hidden=false;
-  }
-  function guide(auto=false){
-    if(phase!=='cut'||down)return;
-    stop();selected=null;
-    const next=hint(o,cuts,kerfs);
-    if(!next){notice(tr('先按復原，找回鋸錯的木料。','Undo the last move to restore the wood.'));return;}
-    if(!auto)hinted=true;
-    const p=next.piece;
-    let start;
-    if(p){
-      floatWood(p);sockets(p);
-      notice(tr('拖到椅子上的亮點安裝。','Drag to a glowing joint.'));
-    }else{
-      demoLine=next;$('#tool').classList.add('grab');
-      const [x,y]=next.a,[u,v]=next.b;
-      $('#trace').innerHTML='<path d="M'+x*100+' '+y*100+' L'+u*100+' '+v*100+'" stroke="#007e68" stroke-width="13" stroke-linecap="round"/><path d="M'+x*100+' '+y*100+' L'+u*100+' '+v*100+'" stroke="white" stroke-width="5" stroke-dasharray="12 9"/>';
-      notice(tr('沿著虛線滑動，把木板鋸開。','Swipe along the dotted line to saw.'));
-    }
-    function frame(t){
-      start??=t;
-      const age=t-start,q=calm.matches?.38:IslandArt.smooth(.15,.83,(age%2400)/2400);
-      const a=p?bp(p.x+p.w/2,p.y+p.h/2):bp(...next.a),b=p?scene.sockets()[p.i]:bp(...next.b);
-      const point=a.map((v,i)=>v+q*(b[i]-v));
-      if(p)pos($('#loose'),point);else tool(point);
-      if(age<4700&&!calm.matches)lesson=requestAnimationFrame(frame);
-      else if(p&&!calm.matches)stop();
-    }
-    lesson=requestAnimationFrame(frame);
-  }
-  function start(id){
-    o=orders[id];player.id=id;save();phase='cut';cuts=[];anchor=false;kerfs=new Set();history=[];hinted=false;cursor=0;
-    $('#result').hidden=true;$('#game').inert=false;
-    layout();translate();show();
-    if(!id)guide(true);
-  }
-  function translate(){
-    document.documentElement.lang=player.en?'en':'zh-Hant';
-    $('h1').textContent=tr('小島木匠屋','Woodshop');
-    $('#label').textContent=name(o);
-    $('#orders span').textContent=(o.id+1)+'/'+orders.length;
-    $('#undo span').textContent=tr('復原','Undo');$('#guide span').textContent=tr('提示','Hint');
-    for(const [id,z,e] of [['reset','重新開始','Restart'],['close','關閉','Close'],['orders','查看訂單','Orders'],['options','設定','Settings']])$('#'+id).ariaLabel=tr(z,e);
-  }
-  function test(){
-    phase='sit';$('#game').inert=true;
-    const verdict=inspect(o,cuts);
-    scene.sit(verdict,()=>{
-      const {bad,uneven,ok}=verdict,n=hinted?2:3;
-      phase='end';
-      if(ok){player.best[o.id]=Math.max(n,player.best[o.id]);save();}
-      tone(...(ok?[523,659,784,1046]:[320,228,180]));
-      $('#stars').innerHTML=ok?stars(n):'';
-      $('#result h2').textContent=ok?tr('坐得好舒服！','A perfect fit!'):uneven?tr('哇！歪一邊了！','Whoa, wobbly!'):tr('好像不太合身…','Something feels off…');
-      $('#result p').textContent=ok?(hinted?tr('下次自己切，挑戰三顆星。','Solve without a hint for 3 stars.'):tr('每塊木料都剛剛好。','Every piece fits just right.')):
-        uneven?tr('椅腳長短不一，換掉紅色那支。','Uneven legs. Recut the red ones.'):tr(part(bad[0])+'尺寸不合，再鋸一次。','Recut the '+part(bad[0])+'.');
-      $('#again span').textContent=tr('重做','Retry');
-      $('#next span').textContent=ok?(o.id===orders.length-1?tr('訂單簿','Orders'):tr('下一位','Next')):tr('換零件','Repair');
-      $('#result').hidden=false;
-      $('#next').onclick=()=>{
-        if(phase!=='end')return;
-        if(ok){if(o.id===orders.length-1){start(o.id);$('#orders').click();}else start(o.id+1);}
-        else{cuts=cuts.filter(c=>c.i!==bad[0]);phase='cut';$('#result').hidden=true;$('#game').inert=false;show();}
-      };
-    });
-  }
-  $('#again').onclick=$('#reset').onclick=()=>start(o.id);
-  $('#undo').onclick=()=>{
-    if(down||!history.length)return;
-    ({kerfs,cuts}=history.pop());show();tone(330);
-  };
-  $('#guide').onclick=()=>guide(false);
-  function cancel(){
-    if(phase!=='cut')return;
-    if(down?.before)kerfs=down.before;
-    stop();down=selected=null;drawWood();prompt();
-  }
-  function local(e){
-    const b=board.getBoundingClientRect();
-    return [(e.clientX-b.left)*o.w/b.width,(e.clientY-b.top)*o.h/b.height];
-  }
   function chips(point){
     if(calm.matches)return;
     for(let j=0;j<4;j++){
@@ -7330,117 +7207,201 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
       c.animate([{transform:'translate(0,0)'},{transform:'translate('+dx+'px,-'+dy+'px) rotate(240deg)'},{transform:'translate('+dx*1.5+'px,20px) rotate(350deg)',opacity:0}],{duration:465}).onfinish=()=>c.remove();
     }
   }
-  function move(e){
-    if(!down||down.id!==e.pointerId)return;
-    if(down.p){
-      const {p,targets}=down;
-      pos($('#loose'),[e.clientX,e.clientY]);
-      const t=pick(p,targets,e.clientX,e.clientY);
-      down.drop=t?.i;
-      $('#loose').classList.toggle('snapping',!!t);
-      for(const target of targets){
-        target.dot.classList.toggle('hot',t===target);
-        target.b.classList.toggle('hot',t===target);
-      }
-      scene.focus(t?.i??-1);
-      notice(!t?tr('把木料拖到亮點或圖樣上。','Drag to a glowing joint or slot.'):t.ok?
-        tr('放手裝上'+part(t.i)+'！','Release to attach the '+part(t.i)+'!'):
-        tr('尺寸不同，也可以試裝。','Different size. Try it anyway!'));
-      return;
+  function translate(){
+    document.documentElement.lang=player.en?'en':'zh-Hant';
+    $('h1').textContent=tr('小島木匠屋','Woodshop');
+    $('#sample').innerHTML=icon('swap')+tr('轉動樣品','Rotate');
+    $('#orders span').textContent=(o.id+1)+' / '+orders.length;
+    $('#label').textContent=name(o);
+    for(const [id,zh,en] of [['saw','鋸木','Saw'],['mount','組裝','Build'],['undo','復原','Undo'],['test','試坐','Try it'],['again','再調整','Adjust']])
+      $('#'+id+' span').textContent=tr(zh,en);
+    for(const [id,zh,en] of [['options','設定','Settings'],['reset','重做','Reset'],['close','關閉','Close'],['orders','訂單','Orders']])
+      $('#'+id).setAttribute('aria-label',tr(zh,en));
+  }
+  function layout(){
+    const s=Math.min(19.1/o.w,14.25/o.h);
+    bench.style.width=s*o.w+'rem';bench.style.height=s*o.h+'rem';
+    board.setAttribute('viewBox','0 0 '+o.w*100+' '+o.h*100);
+    board.setAttribute('aria-label',tr('木板','Timber'));
+    let grain='';
+    for(let j=0;j<o.h*7;j++){
+      grain+='<path d="M-8 '+(j*14+9)+' q50 '+(12*Math.sin(j))+' 106 0 t113 0 t116 0 t122 0 t160 0" stroke="'+(j%2?'#ffa245':'#ffe49c')+'" stroke-width="'+(j%3+2)+'" opacity=".53" fill="none"/>';
     }
-    let [x,y]=local(e);
-    if(down.rail){
-      if(Math.hypot(e.clientX-down.x,e.clientY-down.y)<5)return;
-      const {a,b}=down.rail;
-      if(a[0]===b[0])x=a[0];else y=a[1];
-    }
-    const {point,path}=follow(o,down.point,[x,y]);
-    let n=0;
-    for(const k of path)if(!kerfs.has(k)){kerfs.add(k);n++;}
-    down.point=point;
-    const [a,b]=point;
-    // Keep the blade on the guide under the finger even between junctions.
-    const clamp=(v,m)=>Math.min(m,Math.max(0,v));
-    const pt=Math.abs(x-a)>Math.abs(y-b)?bp(clamp(x,o.w),b):bp(a,clamp(y,o.h));
-    tool(pt);
-    if(n){
-      chips(pt);tone(170+Math.random()*55);drawWood();
-      notice(loose.length>down.count?tr('鋸開了！放手就能拿起木料。','Separated! Release to pick up the wood.'):
-        tr('木板還連著，繼續鋸。','Keep sawing to separate the pieces.'));
+    board.innerHTML='<defs><linearGradient id="wood" x2=".18" y2="1"><stop stop-color="#ffe39a"/><stop offset=".56" stop-color="#ffcc72"/><stop offset="1" stop-color="#f4a653"/></linearGradient><pattern id="grain" patternUnits="userSpaceOnUse" width="'+o.w*100+'" height="'+o.h*100+'"><rect width="'+o.w*100+'" height="'+o.h*100+'" fill="url(#wood)"/>'+grain+'</pattern></defs><g id="pieces"></g><g id="trace"></g>';
+  }
+  const path=P=>'M'+P.map(([x,y])=>x*100+' '+y*100).join(' L');
+  function draw(){
+    $('#pieces').innerHTML=loose.map(p=>'<path d="'+path(p)+'Z" fill="url(#grain)" stroke="'+(p===selected?'#00a688':'#89432a')+'" stroke-linejoin="round" stroke-width="'+(p===selected?10:5)+'"/>').join('');
+    trace(pending);
+  }
+  function trace(line){
+    const [x,y]=line?.at(-1)||[0,o.h*.32];
+    $('#trace').innerHTML=line?'<path d="'+path(line)+'" fill="none" stroke="#813e22" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+x*100+'" cy="'+y*100+'" r="8" fill="#ff9232" stroke="white" stroke-width="3"/>':'';
+    tool.hidden=mode||phase!=='work'||!loose.length||(!line&&!!history.length);
+    if(!tool.hidden){
+      const r=board.getBoundingClientRect();
+      pos(tool,[r.left+x/o.w*r.width,r.top+y/o.h*r.height]);
+      tool.classList.toggle('flip',x>o.w*.72);
+      tool.classList.toggle('rest',!down);
     }
   }
-  $('#bench').onpointerdown=$('#tool').onpointerdown=e=>{
-    if(!e.isPrimary||e.button!==0||phase!=='cut'||down)return;
-    const rail=e.currentTarget===$('#tool')?demoLine:null;
-    e.preventDefault();stop();board.setPointerCapture(e.pointerId);
-    if(rail){
-      const [x,y]=local(e);
-      const [u,v]=rail.a,[r,s]=rail.b;
-      const point=Math.hypot(x-u,y-v)<Math.hypot(x-r,y-s)?rail.a:rail.b;
-      down={id:e.pointerId,point,count:loose.length,before:new Set(kerfs),rail,x:e.clientX,y:e.clientY};
-      tool(bp(...point));return;
+  function prompt(){
+    if(!loose.length)return tr('木料用完了，試坐看看！','Out of wood. Try it!');
+    if(!mode)return pending?tr('從橘點接著鋸到邊緣。','Continue from the dot to an edge.'):
+      history.length?tr('繼續鋸，或選「組裝」接上木料。','Keep sawing or choose Build.'):tr('轉動左邊看造型，從板邊開始鋸。','Turn the sample. Saw from an edge.');
+    return !parts.length?tr('第一片平放，拖到右邊的圓臺。','Drag the first piece to the stand.'):
+      tr('拖到座面想固定的位置。','Drag to a spot on the seat.');
+  }
+  function show(added){
+    selected=null;
+    scene.show(o,parts,mode,added);
+    board.classList.toggle('assembling',mode);
+    $('#saw').setAttribute('aria-pressed',!mode);
+    $('#mount').setAttribute('aria-pressed',mode);
+    $('#direction').hidden=!mode||!parts.length;
+    $('#direction span').textContent=up?tr('向上裝','Up'):tr('向下裝','Down');
+    $('#test').disabled=!parts.length;
+    $('#undo').disabled=!history.length;
+    draw();notice(prompt());
+  }
+  function keep(){history.push({loose,parts,pending,mode,up});}
+  function start(id){
+    cancel();o=orders[id];player.id=id;save();phase='work';
+    $('#result').hidden=true;$('#game').inert=false;
+    loose=[Joinery.stock(o)];parts=[];pending=null;history=[];mode=up=false;
+    translate();layout();show();
+  }
+  const enabled=()=>phase==='work'&&!modal.open;
+  function cancel(){
+    down=null;selected=null;floating.hidden=true;scene.preview(null);
+    if(o&&enabled())draw();
+  }
+  $('#saw').onclick=()=>{cancel();mode=false;show();};
+  $('#mount').onclick=()=>{cancel();mode=true;show();};
+  $('#direction').onclick=()=>{cancel();up=!up;show();};
+  $('#reset').onclick=()=>start(o.id);
+  $('#undo').onclick=()=>{
+    cancel();if(!history.length)return;
+    ({loose,parts,pending,mode,up}=history.pop());show();tone(340);
+  };
+  function point(e){
+    const r=board.getBoundingClientRect();
+    return [(e.clientX-r.x)*o.w/r.width,(e.clientY-r.y)*o.h/r.height];
+  }
+  function edge(p){
+    let nearest={d:Infinity};
+    for(const poly of loose){
+      const q=W.edge(poly,p);
+      if(q.d<nearest.d)nearest=q;
     }
-    const raw=local(e);
-    const x=Math.max(0,Math.min(o.w-.001,raw[0])),y=Math.max(0,Math.min(o.h-.001,raw[1]));
-    const i=Math.floor(x)+Math.floor(y)*o.w;
-    const p=loose.find(p=>p.cells.includes(i));
-    const dx=Math.abs(x-Math.round(x)),dy=Math.abs(y-Math.round(y));
-    const edge=Math.min(dx,dy);
-    const centered=p&&Math.hypot(x-p.x-p.w/2,y-p.y-p.h/2)<.26;
-    const separated=p?.clean&&(loose.length>1||cuts.length);
-    if(separated&&(edge>.2||centered)&&o.parts.some((_,j)=>fits(o,cuts,j,p))){
-      selected=p;floatWood(p);
-      down={id:e.pointerId,p,targets:sockets(p),x:e.clientX,y:e.clientY};
-      $('#trace').innerHTML='<rect x="'+(p.x*100+5)+'" y="'+(p.y*100+5)+'" width="'+(p.w*100-10)+'" height="'+(p.h*100-10)+'" rx="10" fill="#71371c" opacity=".67"/>';
-      move(e);
+    return nearest.d<=.2?nearest.point:p;
+  }
+  function cut(line){
+    if(line.length<2)return draw();
+    line[line.length-1]=edge(line.at(-1));
+    const next=W.saw(loose,line);
+    if(!next){draw();return notice(tr('鋸線交叉了，再試一次。','The cut crossed itself. Try again.'));}
+    keep();
+    pending=next.length===loose.length?W.simplify(line):null;
+    if(pending){
+      // When a stroke begins in the middle and reaches an edge, let the
+      // player extend it in the other direction from its interior end.
+      const onEdge=p=>loose.some(poly=>W.edge(poly,p).d<.001);
+      if(!onEdge(pending[0])&&onEdge(pending.at(-1)))pending=pending.slice().reverse();
+    }
+    loose=next;show();tone(...(pending?[185]:[248,370]));
+  }
+  function float(p){
+    const b=W.bounds(p),s=Math.min(5.5/b.w,5.5/b.h);
+    floating.style.width=b.w*s+'rem';floating.style.height=b.h*s+'rem';
+    floating.innerHTML='<svg viewBox="'+[b.x*100,b.y*100,b.w*100,b.h*100].join(' ')+'"><path d="'+path(p)+'Z" fill="#ffd473" stroke="#964a29" stroke-width="5" stroke-linejoin="round"/></svg>';
+    floating.hidden=false;
+  }
+  function candidate(raw,e){
+    const hit=scene.target(e.clientX,e.clientY);
+    return hit?join(raw,parts.length?(up?'back':'leg'):'seat',...hit):null;
+  }
+  function mount(p){
+    keep();parts=parts.concat(p);loose=loose.filter(q=>q!==p.raw);
+    pending=null;show(parts.length-1);tone(294,440);
+  }
+  bench.onpointerdown=e=>{
+    if(!enabled()||down||e.button!==0||!loose.length)return;
+    const p=point(e);
+    if(mode){
+      const raw=loose.find(q=>W.inside(q,p));
+      if(!raw)return;
+      selected=raw;down={raw};draw();float(raw);pos(floating,[e.clientX,e.clientY]);
     }else{
-      selected=null;
-      down={id:e.pointerId,point:[Math.round(x),Math.round(y)],count:loose.length,before:new Set(kerfs)};
-      tool(bp(...down.point));notice(tr('順著虛線鋸到另一邊。','Saw along the line to the other side.'));
+      const line=pending&&W.distance(p,pending.at(-1))<.35?pending.slice():[edge(p)];
+      down={line};trace(line);
     }
+    Object.assign(down,{id:e.pointerId,x:e.clientX,y:e.clientY});
+    bench.setPointerCapture(e.pointerId);
   };
-  board.onpointermove=move;
-  board.onpointerup=e=>{
-    if(!down||down.id!==e.pointerId)return;
-    move(e);
-    const d=down;down=null;stop();
-    if(d.p){
-      if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<9){
-        selected=d.p;sockets(d.p);notice(tr('點上方的圖樣安裝這片木料。','Tap a slot to attach this piece.'));
-      }else mount(d.p,d.drop);
-    }else if(d.before.size!==kerfs.size){
-      history.push({kerfs:d.before,cuts:cuts.slice()});show();
-    }else prompt();
+  stage.onpointerdown=e=>{
+    if(!enabled()||down||e.button!==0)return;
+    const r=stage.getBoundingClientRect();
+    down={id:e.pointerId,rotate:true,left:e.clientX<r.x+r.width/2,x:e.clientX,y:e.clientY};
+    stage.setPointerCapture(e.pointerId);
   };
-  board.onpointercancel=board.onlostpointercapture=e=>{if(down?.id===e.pointerId)cancel();};
-  addEventListener('resize',()=>{if(phase==='cut'&&!down&&selected)sockets(selected);});
-  // With a keyboard, walk the saw from vertex to vertex. In hand mode the
-  // cursor visits loose pieces and the target buttons accept the selection.
-  board.onkeydown=e=>{
-    if(down||phase!=='cut')return;
-    const w=o.w+1,dx={ArrowLeft:-1,ArrowRight:1,ArrowUp:-w,ArrowDown:w}[e.key];
-    if(e.key==='Escape'){anchor=null;return cancel();}
-    if(dx===undefined&&!['Enter',' ','p','P'].includes(e.key))return;
-    e.preventDefault();stop();
-    if(e.key.toLowerCase()==='p'){
-      const list=loose.filter(p=>o.parts.some((_,i)=>fits(o,cuts,i,p)));
-      if(list.length){
-        selected=list[(list.indexOf(selected)+1)%list.length];sockets(selected);
-        $('#trace').innerHTML='<rect x="'+(selected.x*100+4)+'" y="'+(selected.y*100+4)+'" width="'+(selected.w*100-8)+'" height="'+(selected.h*100-8)+'" fill="#08b79077"/>';
-        $('#rack .target')?.focus();
-      }
-      return;
+  function move(e){
+    if(down?.id!==e.pointerId)return;
+    const d=down,dx=e.clientX-d.x,dy=e.clientY-d.y;
+    if(d.rotate){
+      if(Math.abs(dx)+Math.abs(dy)>2)d.moved=true;
+      scene.rotate(d.left,dx*6/stage.clientWidth,dy*3.6/stage.clientHeight);
+      d.x=e.clientX;d.y=e.clientY;
+    }else if(d.raw){
+      pos(floating,[e.clientX,e.clientY]);
+      const p=candidate(d.raw,e);
+      floating.classList.toggle('snapping',!!p);scene.preview(p);
+    }else{
+      const p=point(e);
+      if(W.distance(p,d.line.at(-1))<.025)return;
+      d.line.push(p);trace(d.line);
+      if(d.line.length%4===0)chips([e.clientX,e.clientY]);
     }
-    const xy=i=>[i%w,Math.floor(i/w)];
-    if(dx!==undefined){
-      const a=xy(cursor),b=xy(cursor+dx);
-      if(cursor+dx>=0&&cursor+dx<w*(o.h+1)&&Math.abs(a[0]-b[0])<=1){
-        cursor+=dx;
-        const keys=follow(o,a,b).path.filter(k=>!kerfs.has(k));
-        if(anchor&&keys.length){keep();keys.forEach(k=>kerfs.add(k));show();}
-      }
-    }else anchor=!anchor;
-    tool(bp(...xy(cursor)));notice(anchor?tr('方向鍵鋸線，空白鍵停鋸。','Arrows to saw. Space to stop.'):tr('空白鍵開鋸，P 選木料。','Space to saw. P to pick up wood.'));
+  }
+  function end(e){
+    if(down?.id!==e.pointerId)return;
+    move(e);const d=down;down=null;floating.hidden=true;scene.preview(null);
+    if(d.line)return cut(d.line);
+    if(d.rotate&&(d.moved||d.left||!selected))return;
+    const p=candidate(d.raw||selected,e);
+    if(p)mount(p);
+    else notice(tr('點右邊決定位置，或重新拖曳。','Tap on the right or drag again.'));
+  }
+  for(const el of [bench,stage]){
+    el.onpointermove=move;el.onpointerup=end;
+    el.onlostpointercapture=el.onpointercancel=e=>{if(down?.id===e.pointerId)cancel();};
+  }
+  addEventListener('resize',()=>{if(enabled())cancel();});
+  $('#test').onclick=()=>{
+    if(!enabled()||!parts.length)return;
+    cancel();phase='trial';tool.hidden=true;$('#game').inert=true;
+    const v=inspect(o,parts);
+    scene.sit(v,()=>{
+      phase='result';$('#result').hidden=false;
+      if(v.ok){player.best[o.id]=Math.max(v.stars,player.best[o.id]);save();}
+      const reasons={
+        support:tr('坐下去就翻啦！看看底下哪邊沒撐住。','I tipped over! Check the support underneath.'),
+        tilt:tr('一動就晃！看看哪裡沒踩到地。','I wobble! Are the feet touching the ground?'),
+        seat:tr('坐起來怪怪的，座面跟樣品差好多。','The seat feels very different from the sample.'),
+        length:tr('咦？坐起來跟樣品不一樣高。','This is a different height from the sample.'),
+        back:tr('背後感覺怪怪的，再轉過來看看？','Something feels off behind me. Check the back.'),
+        ok:v.stars===3?tr('太舒服了！我想一直坐在這裡。','Perfect! I could sit here all day.'):tr('有點歪，但我喜歡！','A little wonky, but I love it!')
+      };
+      $('#stars').innerHTML=v.ok?stars(v.stars):'';
+      $('#result h2').textContent=v.ok?tr('客人收貨了！','Sold!'):tr('哎唷！','Whoops!');
+      $('#result p').textContent=reasons[v.reason];
+      $('#next span').textContent=v.ok?tr('下一單','Next'):tr('重做','Restart');
+      $('#next').onclick=()=>start((o.id+Number(v.ok))%orders.length);
+      tone(...(v.ok?[392,494,587,784]:[270,175,130]));
+    });
+  };
+  $('#again').onclick=()=>{
+    $('#result').hidden=true;$('#game').inert=false;phase='work';show();
   };
   function panel(title,list=false){
     cancel();$('dialog h2').textContent=title;
@@ -7465,7 +7426,8 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
       option(icon(pic)+(k==='sound'?tr('音效','Sound'):tr('音樂','Music'))+' · '+(player[k]?tr('開','On'):tr('關','Off')),
         ()=>{player[k]=!player[k];save();audio();settings();});
     }
-    const p=document.createElement('p');p.textContent=tr('沿虛線滑動手鋸。鋸斷後，按住木料中央拖到椅子上，點已裝的零件可以拆下。使用提示最多兩星。','Saw along the dashes. Drag separated wood onto the chair. Tap an attached part to remove it. Hints cap your rating at two stars.');
+    const p=document.createElement('p');
+    p.textContent=tr('拖動左邊的樣品看底部。從木板邊鋸到另一邊，彎彎的切口也會留下來。選組裝，把第一片拖上圓臺，再把其他木料拖到你想固定的位置。轉動右邊的成品能看背面。','Turn the sample to see underneath. Saw from edge to edge. Pick Build and drag your first piece to the stand. Attach the others where you like. Drag your creation to see the back.');
     $('article').append(p);
   };
   $('#close').onclick=()=>modal.close();
