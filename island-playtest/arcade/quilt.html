@@ -576,6 +576,10 @@ h2{flex:none;margin:0 max(2rem,36px) .38rem;line-height:1.4;font-size:max(18px,1
  header{top:6%}#rules{top:27%}footer{bottom:6%;gap:1rem}
  #field{left:75%;top:calc(-1 * var(--u))}
 }
+#field{pointer-events:auto;touch-action:none}
+#pins{pointer-events:none}
+#field button{touch-action:none}
+#field:has(button[aria-pressed=true]) button.guide::before{display:none}
 </style>
 <script>/*!
 Copyright (c) 2025, LY Corporation, with Reserved Font Name "LINE Seed TW"
@@ -6808,7 +6812,7 @@ window.islandMusic=ac=>{
     host.root.scale.setScalar(21.5);
     host.root.rotation.x=-angle+.16;
     host.root.position.set(0,-5,-189);
-    let state,group,animation,last=-100,mode;
+    let state,group,animation,scrub,last=-100,mode;
     world.sun.shadow.mapSize.set(768,768);
     function resize(){
       const r=field.getBoundingClientRect(),w=innerWidth,h=innerHeight,k=r.width/500;
@@ -6852,12 +6856,17 @@ window.islandMusic=ac=>{
       const {level,parts,seam,won}=state;
       const s=unit(level)/64,b=quiltBatch;
       b.begin();
-      parts.forEach((r,i)=>{
+      function cloth(r,tone){
         const [a,c,u,v]=r;
         const [x,z]=point(level,(a+u)/2,(c+v)/2);
         const opts=stock(level,r);
-        if(i===seam?.i)opts.tone=3;
+        if(tone!=null)opts.tone=tone;
         quilt.draw(b,'patchCloth',x,0,z,opts);
+      }
+      parts.forEach((r,i)=>{
+        if(i!==seam?.i){cloth(r);return;}
+        const pair=Quilt.split(r,seam);
+        for(const piece of pair)cloth(piece,Quilt.balanced(level,piece)&&!Quilt.done(level,piece)?3:null);
       });
       for(const [a,c] of level.pins){
         const [x,z]=point(level,a+.5,c+.5);
@@ -6865,15 +6874,15 @@ window.islandMusic=ac=>{
       }
       if(seam){
         const r=parts[seam.i],k=1-seam.axis,len=r[k+2]-r[k];
-        const f=animation?animation.elapsed/animation.duration:0;
+        const f=animation?animation.from+(1-animation.from)*animation.elapsed/animation.duration:(scrub??0);
         const progress=.08/len+f*(1-.16/len);
         for(let j=0;j<len*4;j++){
           const a=(j+.5)/(len*4);
-          if(animation&&Math.abs(progress-a)*len<.27)continue;
+          if((animation||scrub!=null)&&Math.abs(progress-a)*len<.27)continue;
           const [x,z]=seamPoint(level,r,seam,a);
           b.put('tile',a<f?0x6b3540:0xf05633,x,9*s,z,3.6*s,1.2*s,6.6*s,0,seam.axis*PI/2);
         }
-        if(animation){
+        if(animation||scrub!=null){
           const [x,z]=seamPoint(level,r,seam,progress);
           const roll=f*(len-.16)*64/(28*.64);
           quilt.draw(b,'patchWheel',x,8.3*s,z,{scale:s*.64,axis:seam.axis,roll});
@@ -6903,20 +6912,79 @@ window.islandMusic=ac=>{
     resize();
     requestAnimationFrame(tick);
     return {
-      show(next){
+      show(next,progress=null){
+        scrub=progress;
         state=next;
         if(mode!==state.id){mode=state.id;group=Math.floor(mode/4);workshop();}
         render(performance.now());
       },
       slice(done){
         if(reduced.matches){done();return;}
-        animation={done,duration:680,elapsed:0,last:performance.now()};
+        const from=scrub??0;
+        scrub=null;
+        animation={done,from,duration:Math.max(110,470*(1-from)),elapsed:0,last:performance.now()};
         render(animation.last);
       }
     };
   }
   Object.assign(Quilt,{build,unit,pin,join,seamPoint,pitch});
 })();
+</script>
+<style>.gesture{position:absolute;z-index:8;pointer-events:none;width:clamp(24px,8%,48px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:3px solid white;background:#fff8;box-shadow:0 0 0 3px #17465488,0 0 0 9px #ffbc2480;opacity:0}
+@media(prefers-reduced-motion:reduce){.gesture{display:none}}
+</style>
+<script>// A short, interruptible example in the same coordinates as the live board.
+// Never synthesize a move or mutate the player's history.
+window.islandGesture=function(board){
+  let raf=0,ring,restore;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  function stop(){
+    cancelAnimationFrame(raf);
+    ring?.remove();ring=null;
+    const reset=restore;restore=null;reset?.();
+  }
+  function teach(from,to,paint,reset,arc=0){
+    stop();
+    if(reduced.matches||document.hidden||document.querySelector('dialog[open]'))return;
+    ring=document.createElement('i');
+    ring.className='gesture';ring.setAttribute('aria-hidden','true');
+    board.append(ring);
+    const marker=ring;
+    let start;
+    function frame(ms){
+      if(marker!==ring)return;
+      start??=ms;
+      const age=ms-start;
+      if(age>5000||document.hidden||document.querySelector('dialog[open]'))return stop();
+      const tick=age%2600;
+      const f=Math.min(1,Math.max(0,(tick-480)/1050));
+      const q=f*f*(3-2*f);
+      ring.style.left=(from[0]+q*(to[0]-from[0]))+'%';
+      ring.style.top=(from[1]+q*(to[1]-from[1])+arc*Math.sin(Math.PI*q))+'%';
+      ring.style.opacity=Math.max(0,Math.min(1,(tick-160)/210,(1980-tick)/300));
+      if(tick>=480&&tick<1900&&paint){restore=reset;paint(q);}
+      else if(restore){restore();restore=null;}
+      raf=requestAnimationFrame(frame);
+    }
+    raf=requestAnimationFrame(frame);
+  }
+  for(const type of ['pointerdown','keydown','visibilitychange'])document.addEventListener(type,stop,true);
+  reduced.addEventListener('change',stop);
+  return {teach,stop};
+};
+
+// A successful swipe can flow into the next board without a modal.
+// Keyboard, tap-only and reduced-motion play retain explicit confirmation.
+window.islandFinish=function({direct,auto,next,result,status,en,delay}){
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const advance=direct&&auto&&next&&!reduced;
+  if(advance)status.textContent+=en?'  ·  Next up…':'　接著下一關…';
+  return setTimeout(()=>{
+    if(document.querySelector('dialog[open]'))return;
+    if(advance&&!document.hidden)next();
+    else result();
+  },reduced?0:advance?1550:delay);
+};
 </script>
 </head>
 <body>
@@ -6953,12 +7021,12 @@ window.islandMusic=ac=>{
   const $=s=>document.querySelector(s);
   const {levels,start,area,pins,done,balanced,solved,lines,split,cut,hint}=Quilt;
   const key='island.quilt.v1';
-  const prefs={id:0,en:!navigator.language.startsWith('zh'),best:{},sound:true,music:false};
+  const prefs={auto:true,id:0,en:!navigator.language.startsWith('zh'),best:{},sound:true,music:false};
   let readable=true;
   try{
     const data=JSON.parse(localStorage.getItem(key));
     if(data){
-      for(const k of ['en','sound','music'])if(typeof data[k]==='boolean')prefs[k]=data[k];
+      for(const k of ['en','sound','music','auto'])if(typeof data[k]==='boolean')prefs[k]=data[k];
       if(Number.isInteger(data.id)&&levels[data.id])prefs.id=data.id;
       levels.forEach(({pins},i)=>{
         if(Number.isInteger(data.best?.[i])&&data.best[i]>0&&data.best[i]===pins.length-1)prefs.best[i]=data.best[i];
@@ -6967,16 +7035,16 @@ window.islandMusic=ac=>{
   }catch{readable=false;}
   const save=()=>{if(readable)try{localStorage.setItem(key,JSON.stringify(prefs));}catch{}};
   const words={
-    title:['小島裁縫屋','Quilt Cove'],levels:['選擇布樣','Quilts'],settings:['設定','Settings'],
+    auto:['滑動過關後自動繼續','Auto-next on swipe'],title:['小島裁縫屋','Quilt Cove'],levels:['選擇布樣','Quilts'],settings:['設定','Settings'],
     close:['關閉','Close'],music:['音樂','Music'],sound:['音效','Effects'],
     on:['開','On'],off:['關','Off'],language:['English','繁體中文'],
     hint:['提示','Hint'],undo:['復原','Undo'],reset:['重來','Restart'],
-    goal:['每份一顆扣','One per piece'],rules:['怎麼裁布','How to cut'],ok:['知道了','Got it'],
+    goal:['格數對上鈕扣','Match sizes'],rules:['怎麼裁布','How to cut'],ok:['知道了','Got it'],
     intro:['每份布只能有一顆鈕扣，格數要等於鈕扣上的數字。綠色代表完成。','Leave one button per piece. Its number tells you how many squares it needs. Green pieces are done.'],
-    detail:['點方格間的縫線，再按裁開。每次只裁藍色這份布，沿紅線從頭剪到底。','Tap a seam, then Cut. The red line cuts across just the blue piece from edge to edge.'],
+    detail:['順著縫線滑一下，就會沿直線裁到布邊。也可以點縫線預覽，再按裁開。','Swipe along a seam to cut to the edge, or tap a seam to preview, then Cut.'],
     mistake:['紅色布片的格數和鈕扣總數不合。可以復原再試。','On a red piece the numbers do not add up to the area. Undo to try again.'],
-    first:['點左邊的直縫。','Tap the left vertical seam.'],
-    pick:['點兩格之間的縫線。','Tap a seam between squares.'],
+    first:['沿橘線往下劃，分成 2 格和 4 格。','Swipe down the seam for 2 and 4.'],
+    pick:['沿縫劃開，每片留一顆扣。','Swipe a seam. One button per piece.'],
     empty:['兩邊都要有鈕扣。','Keep buttons on both sides.'],
     bad:['這樣裁不完，請試試復原。','No solution left. Try Undo.'],
     uneven:['紅布格數不合，請復原。','Red pieces have the wrong size. Undo.'],
@@ -6989,6 +7057,8 @@ window.islandMusic=ac=>{
   const view=Quilt.build($('#sea'),$('#field'));
   if(!view){$('main').textContent=t('missing');return;}
   let level,parts,history,seam,won,finish,audio,theme,moving,stuck;
+  const field=$('#field'),lesson=islandGesture(field);
+  let stroke=null;
   const dialog=$('dialog'),buttons=$('#content');
   function audioState(){
     if(!window.AudioContext)return;
@@ -7018,6 +7088,7 @@ window.islandMusic=ac=>{
     parent.append(b);return b;
   }
   function panel(id){
+    abort();lesson.stop();
     $('h2').textContent=t(id);
     buttons.replaceChildren();buttons.classList.toggle('grid',id==='levels');
     if(!dialog.open)dialog.showModal();
@@ -7042,7 +7113,7 @@ window.islandMusic=ac=>{
   }
   function settings(){
     panel('settings');
-    for(const key of ['sound','music']){
+    for(const key of ['sound','music','auto']){
       const label=()=>t(key)+' · '+t(prefs[key]?'on':'off');
       const b=button(label(),()=>{
         prefs[key]=!prefs[key];save();audioState();b.textContent=label();
@@ -7059,14 +7130,27 @@ window.islandMusic=ac=>{
     button(t('again'),()=>load(prefs.id),'again');
   }
   function clear(){
+    stroke=null;lesson.stop();
     seam=null;moving=false;won=false;stuck=false;clearTimeout(finish);
   }
   function load(id){
     dialog.close();prefs.id=id;level=levels[id];parts=start(level);
     history=[];clear();render();save();
+    if(!id&&!prefs.best[id])demonstrate({i:0,axis:0,n:1});
   }
   function locate(el,{left,top}){
     el.style.left=left+'%';el.style.top=top+'%';
+  }
+  function point(line,f){
+    const r=parts[line.i],k=1-line.axis,p=[line.n,line.n];
+    p[k]=r[k]+(r[k+2]-r[k])*f;
+    const {left,top}=Quilt.join(level,...p);
+    return [left,top];
+  }
+  function demonstrate(line){
+    lesson.teach(point(line,.08),point(line,.92),f=>{
+      view.show({id:prefs.id,level,parts,seam:line,won},f*.94);
+    },()=>view.show({id:prefs.id,level,parts,seam,won}));
   }
   function pick(line,keyboard){
     if(won||moving||dialog.open)return;
@@ -7131,31 +7215,88 @@ window.islandMusic=ac=>{
     $('#undo').disabled=!!moving||!history.length;
     $('#undo').classList.toggle('guide',stuck||uneven);
     $('#cut').disabled=!seam||moving;
+    $('#cut').hidden=!seam||!!moving;
     $('#cut').classList.toggle('guide',!!seam&&!moving);
     controls(first);
     let message=t(won?'win':moving?'cutting':stuck?'bad':uneven?'uneven':first?'first':'pick');
     if(seam&&!moving){
       const [a,b]=split(parts[seam.i],seam).map(area);
-      message=prefs.en?'Cut into '+a+' and '+b+' squares.':'按裁開，分成 '+a+' 格和 '+b+' 格。';
+      message=prefs.en?a+' + '+b+' squares · Cut or swipe':a+' 格 ＋ '+b+' 格，劃線或按裁開。';
     }
     $('#status').textContent=message;
     view.show({id:prefs.id,level,parts,seam,won});
   }
-  function separate(keyboard){
+  // Project the gesture into cloth units so the same stroke works on
+  // small phones, rectangular pieces and after a viewport rotation.
+  function grid(e){
+    const r=field.getBoundingClientRect(),unit=Quilt.unit(level)*r.width/500;
+    const o=Quilt.join(level,0,0);
+    return [(e.clientX-r.left-o.left*r.width/100)/unit,(e.clientY-r.top-o.top*r.height/100)/(unit*Quilt.pitch)];
+  }
+  function track(e){
+    const p=grid(e),a=stroke.start;
+    const dx=Math.abs(p[0]-a[0]),dy=Math.abs(p[1]-a[1]);
+    const scale=Quilt.unit(level)*field.clientWidth/500;
+    if(!stroke.active&&Math.max(dx,dy)*scale<7)return;
+    stroke.active=true;
+    const axis=dx>dy?1:0,k=1-axis,n=Math.round(a[axis]);
+    const i=parts.findIndex(r=>r[axis]<n&&n<r[axis+2]&&r[k]-.22<=a[k]&&a[k]<=r[k+2]+.22);
+    const line={i,n,axis};
+    const valid=i>=0&&Math.abs(n-a[axis])<.39&&Math.abs(n-p[axis])<.58&&cut(level,parts,line);
+    stroke.line=valid?line:null;
+    stroke.ready=valid&&Math.abs(p[k]-a[k])*scale>=Math.max(14,scale*.38);
+    if(!valid){
+      $('#status').textContent=t(i>=0&&!cut(level,parts,line)?'empty':'pick');
+      view.show({id:prefs.id,level,parts,seam:null,won});
+      return;
+    }
+    const r=parts[i],f=Math.min(1,Math.max(0,(p[k]-r[k])/(r[k+2]-r[k])));
+    const [left,right]=split(r,line).map(area);
+    const msg=prefs.en?(stroke.ready?'Release to cut':'Slide along seam'):(stroke.ready?'放手裁開':'順著縫線劃');
+    $('#status').textContent=left+' + '+right+' · '+msg;
+    stroke.f=f;
+    view.show({id:prefs.id,level,parts,seam:line,won},f);
+  }
+  function abort(){
+    if(!stroke)return;
+    stroke=null;render();
+  }
+  field.addEventListener('pointerdown',e=>{
+    if(!e.isPrimary||e.button!==0||stroke||moving||won||dialog.open)return;
+    stroke={id:e.pointerId,start:grid(e)};
+    e.target.setPointerCapture(e.pointerId);
+    audioState();
+  });
+  field.onpointermove=e=>{if(e.pointerId===stroke?.id)track(e);};
+  field.onpointerup=e=>{
+    if(e.pointerId!==stroke?.id)return;
+    track(e);
+    const {active,line,ready,f}=stroke;
+    stroke=null;
+    if(!active)return;
+    // Rebuilding the seam targets also prevents a synthetic tap after a drag.
+    if(ready){seam=line;separate(false,f);}
+    else {render();if(!line)$('#status').textContent=t('pick');}
+  };
+  field.onpointercancel=field.onlostpointercapture=e=>{if(e.pointerId===stroke?.id)abort();};
+  for(const ev of ['blur','resize','visibilitychange'])window.addEventListener(ev,abort,true);
+  function separate(keyboard,progress=null){
     if(moving||dialog.open||won||!seam)return;
     const next=cut(level,parts,seam);
     if(!next)return;
     moving=true;render();sound(490,545);
+    if(progress!=null)view.show({id:prefs.id,level,parts,seam,won},progress);
     view.slice(()=>{
       history.push(parts);parts=next;clear();
       won=solved(level,parts);
       if(won){
         prefs.best[prefs.id]=history.length;save();sound(523,659,784,1046);
-        finish=setTimeout(()=>{if(won&&!dialog.open)result();},
-          matchMedia('(prefers-reduced-motion: reduce)').matches?0:940);
+
       }else if(parts.some(r=>!balanced(level,r)))sound(440,294);
       else sound(784);
       render();
+      if(won)finish=islandFinish({direct:progress!=null,auto:prefs.auto,en:prefs.en,delay:940,status:$('#status'),result,
+        next:prefs.id+1<levels.length?()=>load(prefs.id+1):null});
       if(keyboard)$(won?'#hint':parts.some(r=>!balanced(level,r))?'#undo':'#seams button')?.focus({preventScroll:true});
     });
   }
@@ -7176,7 +7317,7 @@ window.islandMusic=ac=>{
     if(won){clearTimeout(finish);result();return;}
     if(moving)return;
     seam=hint(level,parts);stuck=!seam;
-    sound(seam?820:260);render();
+    sound(seam?820:260);render();if(seam)demonstrate(seam);
   };
   load(prefs.id);
 })();

@@ -29,7 +29,7 @@ nav{flex-wrap:wrap;gap:10px;margin:0 0 22px}
 .hero h2{font-size:clamp(30px,4vw,48px);margin:8px 0 10px}
 .hero p{font-size:clamp(15px,1.7vw,18px);max-width:25em}
 .hero small{color:#ac4324;font-size:15px}
-strong{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:38px;padding:8px 19px;background:#087d70;color:white;font-weight:800;box-shadow:0 4px #055b51}
+strong{white-space:nowrap;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:38px;padding:8px 19px;background:#087d70;color:white;font-weight:800;box-shadow:0 4px #055b51}
 strong:before{content:"";border:6px solid transparent;border-right:0;border-left:10px solid white}
 .hero strong{margin-top:24px;background:#e44e30;box-shadow:0 5px #ac3624;padding:10px 25px;font-size:18px}
 section{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 18px}
@@ -48,14 +48,29 @@ footer{margin-top:35px;font-size:14px;flex-wrap:wrap}footer a{text-decoration:un
 </head>
 <body>
 <main>
-<header><div><h1><svg viewBox="0 0 50 50" aria-hidden="true"><g fill="#fffef5"><ellipse cx="25" cy="13" rx="8" ry="12"/><ellipse cx="25" cy="37" rx="8" ry="12"/><ellipse cx="25" cy="13" rx="8" ry="12" transform="rotate(60 25 25)"/><ellipse cx="25" cy="37" rx="8" ry="12" transform="rotate(60 25 25)"/><ellipse cx="25" cy="13" rx="8" ry="12" transform="rotate(-60 25 25)"/><ellipse cx="25" cy="37" rx="8" ry="12" transform="rotate(-60 25 25)"/></g><circle cx="25" cy="25" r="9" fill="#ffba36"/></svg><span lang="zh-Hant">小島試玩室</span><span lang="en">Island Arcade</span></h1><p><span lang="zh-Hant">17 款益智遊戲 · 252 關</span><span lang="en">17 puzzle games · 252 levels</span></p></div><button id="lang"><span lang="zh-Hant">English</span><span lang="en">繁體中文</span></button></header>
+<header><div><h1><svg viewBox="0 0 50 50" aria-hidden="true"><g fill="#fffef5"><ellipse cx="25" cy="13" rx="8" ry="12"/><ellipse cx="25" cy="37" rx="8" ry="12"/><ellipse cx="25" cy="13" rx="8" ry="12" transform="rotate(60 25 25)"/><ellipse cx="25" cy="37" rx="8" ry="12" transform="rotate(60 25 25)"/><ellipse cx="25" cy="13" rx="8" ry="12" transform="rotate(-60 25 25)"/><ellipse cx="25" cy="37" rx="8" ry="12" transform="rotate(-60 25 25)"/></g><circle cx="25" cy="25" r="9" fill="#ffba36"/></svg><span lang="zh-Hant">小島試玩室</span><span lang="en">Island Arcade</span></h1><p><span lang="zh-Hant">17 款益智遊戲 · 267 關</span><span lang="en">17 puzzle games · 267 levels</span></p></div><button id="lang"><span lang="zh-Hant">English</span><span lang="en">繁體中文</span></button></header>
 <nav><button data-key="all" aria-pressed="true"><span lang="zh-Hant">全部</span><span lang="en">All</span></button><button data-key="space" aria-pressed="false"><span lang="zh-Hant">空間與物理</span><span lang="en">Space & physics</span></button><button data-key="clues" aria-pressed="false"><span lang="zh-Hant">觀察與推理</span><span lang="en">Observation</span></button><button data-key="timing" aria-pressed="false"><span lang="zh-Hant">順序與時機</span><span lang="en">Timing</span></button><button data-key="strategy" aria-pressed="false"><span lang="zh-Hant">數量與策略</span><span lang="en">Strategy</span></button></nav>
 <a class="game hero" href="coaster.html" data-group="space">
 <div class="copy"><small><span lang="zh-Hant">新玩法　／　12 關 ＋ 自由搭建</span><span lang="en">New　/　12 levels + Free build</span></small><h2><span lang="zh-Hant">小島飛車</span><span lang="en">Island Coaster</span></h2><p><span lang="zh-Hant">接上彎道和跳台，讓動物飛上浮墊。切換第一人稱，親自坐一趟你搭的雲霄飛車！</span><span lang="en">Build curves and ramps to land on the floating target. Switch to rider view to try your own coaster!</span></p>
 <strong><span lang="zh-Hant">搭軌試車</span><span lang="en">Build & ride</span></strong></div>
 <img src="covers/coaster.png" alt="" width="640" height="360" fetchpriority="high">
 </a>
-<section><a class="game" href="sunbreak.html" data-group="clues">
+<section><a class="game" href="tailor.html" data-group="space">
+ <div class="cover"><img loading="lazy" width="390" height="844" src="covers/tailor.png" alt=""></div>
+ <div class="copy"><h2><span lang="zh-Hant">小島裁縫屋</span><span lang="en">Island Tailor</span></h2><p><span lang="zh-Hant">照客人想要的形狀剪布，替牠試穿。用收入布置自己的店。</span><span lang="en">Cut a pattern, watch your customer try it on and decorate your shop.</span></p>
+ <div class="bottom"><small><span lang="zh-Hant">26 關</span><span lang="en">26 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
+</a>
+<a class="game" href="buoy.html" data-group="space">
+ <div class="cover"><img loading="lazy" width="390" height="844" src="covers/buoy-net.png" alt=""></div>
+ <div class="copy"><h2><span lang="zh-Hant">浮標解繩灣</span><span lang="en">Knot Bay</span></h2><p><span lang="zh-Hant">拖動橘色浮標解繩。選關裡的展網挑戰，還要把翻面的網拉平。</span><span lang="en">Drag orange buoys to untangle ropes. Try the net puzzles to unfold every face.</span></p>
+ <div class="bottom"><small><span lang="zh-Hant">21 關</span><span lang="en">21 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
+</a>
+<a class="game" href="sugarroll.html" data-group="space">
+ <div class="cover"><img loading="lazy" width="390" height="844" src="covers/sugarroll-swipe.png" alt=""></div>
+ <div class="copy"><h2><span lang="zh-Hant">翻糖工坊</span><span lang="en">Sugar Fold</span></h2><p><span lang="zh-Hant">從邊緣往內滑，整排蛋糕會跟著手指翻。照訂單從底往上疊。</span><span lang="en">Swipe inward to flip a row of cakes. Stack the order from bottom to top.</span></p>
+ <div class="bottom"><small><span lang="zh-Hant">12 關</span><span lang="en">12 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
+</a>
+<a class="game" href="sunbreak.html" data-group="clues">
  <div class="cover"><img loading="lazy" width="390" height="844" src="covers/sunbreak.png" alt=""></div>
  <div class="copy"><h2><span lang="zh-Hant">午睡海灘</span><span lang="en">Siesta Shore</span></h2><p><span lang="zh-Hant">替動物撐傘，讓花朵曬到太陽。同一組傘要兼顧早晚的光線。</span><span lang="en">Shade the pets while keeping flowers sunny as the sun moves.</span></p>
  <div class="bottom"><small><span lang="zh-Hant">12 關</span><span lang="en">12 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
@@ -80,11 +95,6 @@ footer{margin-top:35px;font-size:14px;flex-wrap:wrap}footer a{text-decoration:un
  <div class="copy"><h2><span lang="zh-Hant">發條樂團</span><span lang="en">Clockwork Trio</span></h2><p><span lang="zh-Hant">轉動樂手的發條，讓每一拍同時響起的樂器數符合樂譜。</span><span lang="en">Shift the rhythms to match the number of instruments on every beat.</span></p>
  <div class="bottom"><small><span lang="zh-Hant">16 關</span><span lang="en">16 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
 </a>
-<a class="game" href="sugarroll.html" data-group="space">
- <div class="cover"><img loading="lazy" width="390" height="844" src="covers/sugarroll.png" alt=""></div>
- <div class="copy"><h2><span lang="zh-Hant">翻糖工坊</span><span lang="en">Sugar Fold</span></h2><p><span lang="zh-Hant">把一整排蛋糕翻到隔壁，疊出指定的夾層順序。</span><span lang="en">Flip rows of cakes to match the order, layer by layer.</span></p>
- <div class="bottom"><small><span lang="zh-Hant">12 關</span><span lang="en">12 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
-</a>
 <a class="game" href="juice.html" data-group="strategy">
  <div class="cover"><img loading="lazy" width="390" height="844" src="covers/juice.png" alt=""></div>
  <div class="copy"><h2><span lang="zh-Hant">蜜橙分裝所</span><span lang="en">Citrus Counter</span></h2><p><span lang="zh-Hant">在三個量桶間調整果汁份量。善用截流閥，讓每桶都符合訂單。</span><span lang="en">Pump juice between tanks. Use the blue cutoff to match the order.</span></p>
@@ -108,16 +118,6 @@ footer{margin-top:35px;font-size:14px;flex-wrap:wrap}footer a{text-decoration:un
 <a class="game" href="feast.html" data-group="strategy">
  <div class="cover"><img loading="lazy" width="390" height="844" src="covers/feast.png" alt=""></div>
  <div class="copy"><h2><span lang="zh-Hant">糰子對決</span><span lang="en">Dango Duel</span></h2><p><span lang="zh-Hant">挑一盤拿糰子，設法讓最後一顆留給自己。</span><span lang="en">Take sweets from one plate. Plan ahead to win the last one.</span></p>
- <div class="bottom"><small><span lang="zh-Hant">16 關</span><span lang="en">16 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
-</a>
-<a class="game" href="buoy.html" data-group="space">
- <div class="cover"><img loading="lazy" width="390" height="844" src="covers/buoy.png" alt=""></div>
- <div class="copy"><h2><span lang="zh-Hant">浮標解繩灣</span><span lang="en">Knot Bay</span></h2><p><span lang="zh-Hant">拖動橘色浮標，讓繩子彼此分開，也避開其他浮標。</span><span lang="en">Drag orange buoys to untangle all ropes. Keep them clear of other buoys.</span></p>
- <div class="bottom"><small><span lang="zh-Hant">16 關</span><span lang="en">16 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
-</a>
-<a class="game" href="quilt.html" data-group="space">
- <div class="cover"><img loading="lazy" width="390" height="844" src="covers/quilt.png" alt=""></div>
- <div class="copy"><h2><span lang="zh-Hant">小島裁縫屋</span><span lang="en">Quilt Cove</span></h2><p><span lang="zh-Hant">沿著縫線分裁。每份留下的格數要和鈕扣上的數字一樣。</span><span lang="en">Cut along seams. Leave each button on a piece of its own with the matching area.</span></p>
  <div class="bottom"><small><span lang="zh-Hant">16 關</span><span lang="en">16 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
 </a>
 <a class="game" href="post.html" data-group="timing">

@@ -577,6 +577,9 @@ h2{flex:none;margin:0 max(2rem,36px) .38rem;line-height:1.4;font-size:max(18px,1
  header{top:6%}#rules{top:27%}footer{bottom:6%;gap:1rem}
  #field{left:75%;top:calc(-1 * var(--u))}
 }
+.netTitle{grid-column:1/-1;margin:.5em 0 .1em}
+#content.grid button{padding-inline:0}
+#tryNet{background:linear-gradient(#e68822,#b74b14);--shade:#9b4210}
 </style>
 <script>/*!
 Copyright (c) 2025, LY Corporation, with Reserved Font Name "LINE Seed TW"
@@ -6725,6 +6728,10 @@ window.islandMusic=ac=>{
     const t=((a-x)*ez-(b-z)*ex)/det,s=((a-x)*dz-(b-z)*dx)/det;
     return t>0&&t<1&&s>0&&s<1?[x+t*dx,z+t*dz]:null;
   }
+  function signedArea(points,[a,b,c]){
+    const [x,y]=points[a],[u,v]=points[b],[h,k]=points[c];
+    return ((u-x)*(k-y)-(v-y)*(h-x))/2;
+  }
   function inspect(level,nodes){
     const {links}=level;
     const tangled=new Set(),knots=[],blocked=new Set();
@@ -6746,7 +6753,9 @@ window.islandMusic=ac=>{
         }
       }
     });
-    return {tangled,knots,blocked,solved:tangled.size===0};
+    const spread=(level.faces||[]).map(face=>signedArea(nodes,face)/signedArea(level.answer,face));
+    const slack=spread.filter(value=>value<level.ratio).length;
+    return {tangled,knots,blocked,spread,slack,solved:tangled.size===0&&!slack};
   }
   // The answer is one planar embedding, never a required destination.
   // Place a free buoy at its example position, preferring fewer conflicts.
@@ -6758,7 +6767,8 @@ window.islandMusic=ac=>{
     for(const i of free){
       const point=level.answer[i],next=move(level,nodes,i,point);
       if(next){
-        const left=inspect(level,next).tangled.size;
+        const result=inspect(level,next);
+        const left=result.tangled.size+result.slack;
         const near=square(point,nodes[i])<separation**2;
         choices.push({i,point,near,cost:left+(near&&left?level.links.length:0)});
       }
@@ -6776,6 +6786,39 @@ window.islandMusic=ac=>{
   const api={levels,limits,separation,clearance,inspect,move,hint,clamp};
   if(typeof module==='object')module.exports=api;
   else root.Buoy=api;
+})(globalThis);
+</script>
+<script>// Shared edges are only drawn and tested once. Faces keep their winding.
+// Each reference area defines the minimum spread, never a snap point.
+(function(root){
+  function net(answer,moved,faces,ratio){
+    const fixed=[],links=[];
+    const start=answer.map((p,i)=>{
+      if(moved[i])return moved[i];
+      fixed.push(i);
+      return p;
+    });
+    for(const f of faces)for(let k=0;k<3;k++){
+      const a=f[k],b=f[(k+1)%3];
+      if(!links.some(([u,v])=>u===b&&v===a||u===a&&v===b))links.push([a,b]);
+    }
+    return {start,answer,fixed,links,faces,ratio};
+  }
+  const corners=[[-177,-99],[177,-99],[177,185],[-177,185]];
+  const split=[[0,1,4],[1,5,4],[1,2,5],[2,3,5],[3,4,5],[3,0,4]];
+  const nets=[
+    net([[-156,164],[156,164],[0,-105]],{2:[-65,98]},[[0,1,2]],.75),
+    net([...corners,[0,43]],{4:[109,-23]},[[0,1,4],[1,2,4],[2,3,4],[3,0,4]],.65),
+    net([...corners,[-74,6],[74,81]],{4:[55,85],5:[-65,17]},split,.63),
+    net([[-180,145],[-135,-101],[126,-101],[180,145],[-72,50],[72,50],[0,199]],
+      {4:[-15,-50],5:[122,53],6:[-89,151]},
+      [[0,1,4],[1,2,4],[2,5,4],[2,3,5],[3,6,5],[6,4,5],[6,0,4]],.72),
+    net([...corners,[-91,43],[0,-29],[91,43],[0,115]],
+      {4:[64,-55],5:[-78,47],6:[48,119],7:[-41,166]},
+      [[0,1,5],[1,6,5],[1,2,6],[2,7,6],[2,3,7],[3,4,7],[3,0,4],[0,5,4],[4,5,7],[5,6,7]],.71)
+  ];
+  if(typeof module==='object')module.exports=nets;
+  else root.Buoy.nets=nets;
 })(globalThis);
 </script>
 <script>(()=>{
@@ -6840,10 +6883,40 @@ window.islandMusic=ac=>{
       for(let k=-6;k<=6;k++)for(const x of [-236,236])b.put('orb',0xfffbe1,x,-42,42+k*29,3.4,3,3.4);
       b.end();
     }
+    // Draw the actual net just above the water, under the rope collars.
+    // The weave follows barycentric coordinates, even as a face folds over.
+    const sheets=[];
+    function stretch(level,nodes,report){
+      const faces=level.faces||[];
+      for(const mesh of sheets)mesh.visible=false;
+      faces.forEach((face,i)=>{
+        let mesh=sheets[i];
+        if(!mesh){
+          const geo=new THREE.BufferGeometry();
+          geo.setAttribute('position',new THREE.Float32BufferAttribute(new Float32Array(9),3));
+          mesh=new THREE.Mesh(geo,new THREE.MeshBasicMaterial({
+            side:THREE.DoubleSide,transparent:true,opacity:.74,depthWrite:false
+          }));
+          mesh.frustumCulled=false;
+          sheets.push(mesh);world.scene.add(mesh);
+        }
+        const points=face.map(j=>nodes[j]);
+        points.forEach(([x,z],k)=>mesh.geometry.attributes.position.setXYZ(k,x,-40,z));
+        mesh.geometry.attributes.position.needsUpdate=true;
+        const ratio=report.spread[i],flat=ratio>=level.ratio;
+        mesh.visible=true;
+        mesh.material.color.setHex(flat?0x50df89:ratio<=0?0xf45055:0xffac35);
+        for(let a=1;a<=5;a++)for(let b=1;b<=6-a;b++){
+          const weighted=k=>(a*points[0][k]+b*points[1][k]+(7-a-b)*points[2][k])/7;
+          buoyBatch.put('orb',flat?0xe2ffd8:0xffedc9,weighted(0),-38,weighted(1),1.8,1,1.8);
+        }
+      });
+    }
     function rig(){
       const {nodes,level,report}=state;
       const batch=buoyBatch;
       batch.begin();
+      stretch(level,nodes,report);
       level.links.forEach(([a,b],i)=>{
         // Each end slips under the outside edge of its collar.
         const line=rope(nodes[a],nodes[b]);
@@ -6886,13 +6959,69 @@ window.islandMusic=ac=>{
     return {
       show(next){
         state=next;
-        if(mode!==state.id){mode=state.id;group=Math.floor(mode/4);jetty();}
+        if(mode!==state.id){mode=state.id;group=state.level.faces?1:Math.floor(mode/4);jetty();}
         rig();render(performance.now());
       }
     };
   }
   Object.assign(Buoy,{build,project,unproject,shore,rope});
 })();
+</script>
+<style>.gesture{position:absolute;z-index:8;pointer-events:none;width:clamp(24px,8%,48px);aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:3px solid white;background:#fff8;box-shadow:0 0 0 3px #17465488,0 0 0 9px #ffbc2480;opacity:0}
+@media(prefers-reduced-motion:reduce){.gesture{display:none}}
+</style>
+<script>// A short, interruptible example in the same coordinates as the live board.
+// Never synthesize a move or mutate the player's history.
+window.islandGesture=function(board){
+  let raf=0,ring,restore;
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  function stop(){
+    cancelAnimationFrame(raf);
+    ring?.remove();ring=null;
+    const reset=restore;restore=null;reset?.();
+  }
+  function teach(from,to,paint,reset,arc=0){
+    stop();
+    if(reduced.matches||document.hidden||document.querySelector('dialog[open]'))return;
+    ring=document.createElement('i');
+    ring.className='gesture';ring.setAttribute('aria-hidden','true');
+    board.append(ring);
+    const marker=ring;
+    let start;
+    function frame(ms){
+      if(marker!==ring)return;
+      start??=ms;
+      const age=ms-start;
+      if(age>5000||document.hidden||document.querySelector('dialog[open]'))return stop();
+      const tick=age%2600;
+      const f=Math.min(1,Math.max(0,(tick-480)/1050));
+      const q=f*f*(3-2*f);
+      ring.style.left=(from[0]+q*(to[0]-from[0]))+'%';
+      ring.style.top=(from[1]+q*(to[1]-from[1])+arc*Math.sin(Math.PI*q))+'%';
+      ring.style.opacity=Math.max(0,Math.min(1,(tick-160)/210,(1980-tick)/300));
+      if(tick>=480&&tick<1900&&paint){restore=reset;paint(q);}
+      else if(restore){restore();restore=null;}
+      raf=requestAnimationFrame(frame);
+    }
+    raf=requestAnimationFrame(frame);
+  }
+  for(const type of ['pointerdown','keydown','visibilitychange'])document.addEventListener(type,stop,true);
+  reduced.addEventListener('change',stop);
+  return {teach,stop};
+};
+
+// A successful swipe can flow into the next board without a modal.
+// Keyboard, tap-only and reduced-motion play retain explicit confirmation.
+window.islandFinish=function({direct,auto,next,result,status,en,delay}){
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const advance=direct&&auto&&next&&!reduced;
+  if(advance)status.textContent+=en?'  ·  Next up…':'　接著下一關…';
+  return setTimeout(()=>{
+    if(document.querySelector('dialog[open]'))return;
+    if(advance&&!document.hidden)next();
+    else result();
+  },reduced?0:advance?1550:delay);
+};
 </script>
 </head>
 <body>
@@ -6927,14 +7056,15 @@ window.islandMusic=ac=>{
 </dialog>
 <script>(()=>{
   const $=s=>document.querySelector(s);
-  const {levels,inspect,move,hint,clamp,project,unproject}=Buoy;
+  const {inspect,move,hint,clamp,project,unproject}=Buoy;
+  const base=Buoy.levels.length,levels=[...Buoy.levels,...Buoy.nets];
   const key='island.buoy.v1';
-  const prefs={id:0,en:!navigator.language.startsWith('zh'),best:{},sound:true,music:false};
+  const prefs={auto:true,id:0,en:!navigator.language.startsWith('zh'),best:{},sound:true,music:false};
   let readable=true;
   try{
     const data=JSON.parse(localStorage.getItem(key));
     if(data){
-      for(const k of ['en','sound','music','anchor'])if(typeof data[k]==='boolean')prefs[k]=data[k];
+      for(const k of ['en','sound','music','anchor','auto'])if(typeof data[k]==='boolean')prefs[k]=data[k];
       if(Number.isInteger(data.id)&&levels[data.id])prefs.id=data.id;
       levels.forEach((_,i)=>{
         if(Number.isInteger(data.best?.[i])&&data.best[i]>0)prefs.best[i]=data.best[i];
@@ -6943,7 +7073,7 @@ window.islandMusic=ac=>{
   }catch{readable=false;}
   const save=()=>{if(readable)try{localStorage.setItem(key,JSON.stringify(prefs));}catch{}};
   const words={
-    title:['浮標解繩灣','Knot Bay'],levels:['選擇海灣','Bays'],settings:['設定','Settings'],
+    auto:['滑動過關後自動繼續','Auto-next on swipe'],title:['浮標解繩灣','Knot Bay'],levels:['選擇海灣','Bays'],settings:['設定','Settings'],
     close:['關閉','Close'],music:['音樂','Music'],sound:['音效','Effects'],
     on:['開','On'],off:['關','Off'],language:['English','繁體中文'],
     hint:['提示','Hint'],undo:['復原','Undo'],reset:['重來','Restart'],
@@ -6962,6 +7092,12 @@ window.islandMusic=ac=>{
     nudge:['落點很近，點白圈微調。','Tap the white ring to fine-tune.'],
     post:['藍色浮標不能移動。','Blue buoys are fixed.'],float:['橘色浮標','Orange buoy'],
     win:['海灣通暢了！','All clear!'],again:['再玩一次','Replay'],next:['下一座海灣','Next bay'],result:['看結果','Result'],
+    net:['展開漁網','Open nets'],nets:['展網挑戰','Net puzzles'],
+    netHelp:['把橘色浮標拉開，讓網面都變綠。黃色被擠扁，紅色翻了面。同一個浮標會牽動好幾片網。藍色浮標不會動。','Spread every face until green. Amber is squeezed, red is flipped. Neighbours share corners. Blue buoys stay fixed.'],
+    fan:['移動橘色浮標，四片都要變綠。','Balance all four triangles.'],
+    stretch:['拉開黃網，讓它變綠。','Stretch the yellow net until green.'],
+    flip:['紅網翻面了，拉回繩子另一邊。','Pull red faces across their edge.'],
+    nextNet:['挑戰展網','Try the nets'],
     missing:['請啟用 WebGL 2 以遊玩。','Enable WebGL 2 to play.']
   };
   const t=k=>words[k][prefs.en?1:0];
@@ -6970,6 +7106,12 @@ window.islandMusic=ac=>{
   let level,nodes,history,won,finish,audio,theme;
   let selected=-1,guide=null,drag=null,preview=null;
   const field=$('#field'),landing=$('#landing'),floats=$('#floats');
+  const lesson=islandGesture(field);
+  function demonstrate(i,point){
+    const pos=p=>Object.values(project(p));
+    // The real buoy stays touchable at its starting point during the lesson.
+    lesson.teach(pos(nodes[i]),pos(point),null,null,prefs.id===0?17:0);
+  }
   const dialog=$('dialog'),buttons=$('#content');
   function audioState(){
     if(!window.AudioContext)return;
@@ -6999,7 +7141,7 @@ window.islandMusic=ac=>{
     parent.append(b);return b;
   }
   function panel(id){
-    if(drag)cancel();
+    lesson.stop();if(drag)cancel();
     $('h2').textContent=t(id);
     buttons.replaceChildren();buttons.classList.toggle('grid',id==='levels');
     if(!dialog.open)dialog.showModal();
@@ -7011,7 +7153,8 @@ window.islandMusic=ac=>{
     panel(chapter||'rules');
     const icon=document.createElement('i');
     icon.className='uk-ic uk-ic-buoy-ring';buttons.append(icon);
-    if(chapter)note(t(chapter+'Tip'));
+    if(level.faces)note(t('netHelp'));
+    else if(chapter)note(t(chapter+'Tip'));
     else{
       note(t('intro'));note(t('detail'));note(t('keyboard'));
       if(level.fixed.length)note(t('anchorTip'));
@@ -7021,14 +7164,19 @@ window.islandMusic=ac=>{
   function choose(){
     panel('levels');
     levels.forEach((_,i)=>{
-      const b=button(String(i+1),()=>load(i));
+      if(i===base){
+        const title=document.createElement('div');
+        title.className='netTitle';title.textContent=t('nets');buttons.append(title);
+      }
+      const b=button(i<base?String(i+1):'N'+(i-base+1),()=>load(i));
+      if(i>=base)b.id='net'+(i-base);
       if(prefs.best[i])b.classList.add('done');
       if(prefs.id===i)b.setAttribute('aria-current','true');
     });
   }
   function settings(){
     panel('settings');
-    for(const key of ['sound','music']){
+    for(const key of ['sound','music','auto']){
       const label=()=>t(key)+' · '+t(prefs[key]?'on':'off');
       const b=button(label(),()=>{
         prefs[key]=!prefs[key];save();audioState();b.textContent=label();
@@ -7043,14 +7191,15 @@ window.islandMusic=ac=>{
     note(prefs.en?history.length+' moves · Best '+best:'移動 '+history.length+' 次 · 最佳 '+best+' 次');
     if(prefs.id===levels.length-1)button(t('levels'),choose,'next');
     else button(t('next'),()=>load(prefs.id+1),'next');
+    if(prefs.id<base-1)button(t('nextNet'),()=>load(base),'tryNet');
     button(t('again'),()=>load(prefs.id),'again');
   }
   function clear(){
-    selected=-1;guide=drag=preview=null;won=false;clearTimeout(finish);
+    lesson.stop();selected=-1;guide=drag=preview=null;won=false;clearTimeout(finish);
   }
   function load(id){
-    dialog.close();prefs.id=id;level=levels[id];nodes=level.start;
-    history=[];clear();
+    clear();dialog.close();prefs.id=id;level=levels[id];nodes=level.start;
+    history=[];
     floats.replaceChildren();
     nodes.forEach((_,i)=>{
       const b=document.createElement('button');
@@ -7064,7 +7213,11 @@ window.islandMusic=ac=>{
       floats.append(b);
     });
     render();
-    if(level.fixed.length&&!prefs.anchor){
+    if((id===0||id===base)&&!prefs.best[id]){
+      const i=id===0?0:2;
+      demonstrate(i,level.answer[i]);
+    }
+    if(!level.faces&&level.fixed.length&&!prefs.anchor){
       prefs.anchor=true;rules('anchor');
     }
     save();
@@ -7078,11 +7231,12 @@ window.islandMusic=ac=>{
     const first=!prefs.id&&!history.length&&selected<0;
     document.documentElement.lang=prefs.en?'en':'zh-Hant';
     $('h1').textContent=t('title');
-    $('#goal').textContent=t('goal');
+    $('#goal').textContent=t(level.faces?'net':'goal');
     const n=report.tangled.size;
     $('#target').textContent=prefs.en?n+' red':'剩 '+n+' 條';
-    $('#target').classList.toggle('clear',!n);
-    $('#levels span').textContent=String(prefs.id+1).padStart(2,'0');
+    if(level.faces&&!n)$('#target').textContent=(level.faces.length-report.slack)+' / '+level.faces.length;
+    $('#target').classList.toggle('clear',report.solved);
+    $('#levels span').textContent=level.faces?'N'+(prefs.id-base+1):String(prefs.id+1).padStart(2,'0');
     for(const id of ['levels','settings','reset','close','undo'])$('#'+id).ariaLabel=t(id);
     $('#rules').title=t('rules');
     $('#hint span').textContent=t(won?'result':'hint');
@@ -7102,6 +7256,9 @@ window.islandMusic=ac=>{
     if(guide){landing.ariaLabel=t(guide.near?'nudge':'mark');locate(landing,guide.point);}
     $('#status').textContent=t(msg||(won?'win':guide?(guide.near?'nudge':'mark'):selected>=0?'place':
       first?'first':report.blocked.size?'blocked':'pick'));
+    if(level.faces&&!won&&!guide&&!report.solved&&(!msg||msg==='drag')){
+      $('#status').textContent=t(n?'pick':report.spread.some(x=>x<=0)?'flip':prefs.id===base+1?'fan':'stretch');
+    }
     view.show({id:prefs.id,level,nodes:current,report,won});
   }
   function toggle(i){
@@ -7110,25 +7267,32 @@ window.islandMusic=ac=>{
     const same=i===selected;
     clear();selected=same?-1:i;render();
   }
-  function commit(point){
+  function commit(point,direct=false){
     if(selected<0||won||dialog.open)return;
     const next=move(level,nodes,selected,point);
     if(!next){preview=null;render('closeBy');sound(240);return;}
     history.push(nodes);nodes=next;clear();
     won=inspect(level,nodes).solved;
+    render();
     if(won){
       prefs.best[prefs.id]=Math.min(history.length,prefs.best[prefs.id]||Infinity);
       save();sound(523,659,784,1046);
-      finish=setTimeout(()=>{if(won&&!dialog.open)result();},
-        matchMedia('(prefers-reduced-motion: reduce)').matches?0:940);
+      finish=islandFinish({direct,auto:prefs.auto,en:prefs.en,delay:940,status:$('#status'),result,
+        next:prefs.id+1<levels.length&&prefs.id!==base-1?()=>load(prefs.id+1):null});
     }else sound(440,555);
-    render();
   }
   function cancel(){
     if(!won&&(drag||preview||selected>=0)){clear();render();}
   }
   function showAt(point){
-    preview=move(level,nodes,selected,point);
+    const next=move(level,nodes,selected,point);
+    // Keep the last safe position when crossing a neighbour. Never snap
+    // back to the start of a long drag or accept an illegal drop.
+    if(!next){render('closeBy');return;}
+    const previous=inspect(level,preview||nodes);
+    preview=next;
+    const now=inspect(level,next);
+    if(now.tangled.size+now.slack<previous.tangled.size+previous.slack)sound(now.solved?880:660);
     render(!preview?'closeBy':inspect(level,preview).solved?'ready':'drag');
   }
   function adjust(e,i){
@@ -7184,7 +7348,7 @@ window.islandMusic=ac=>{
     if(e.pointerId!==drag?.id)return;
     const {same,moved,onWater}=drag,point=destination(e);
     drag=null;
-    if(onWater||moved||Math.hypot(...point.map((v,k)=>v-nodes[selected][k]))>8)commit(point);
+    if(onWater||moved||Math.hypot(...point.map((v,k)=>v-nodes[selected][k]))>8)commit(point,moved&&!onWater);
     else if(same)cancel();
     else render();
   };
@@ -7205,7 +7369,8 @@ window.islandMusic=ac=>{
     if(guide)selected=guide.i;
     sound(820);render();
   };
-  load(prefs.id);
+  const deepLink=location.hash.match(/^#net([1-5]?)$/);
+  load(deepLink?base+Number(deepLink[1]||1)-1:prefs.id);
 })();
 </script>
 </body></html>
