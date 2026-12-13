@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#c7f4e7">
+<meta name="robots" content="noindex">
+<title>小島試玩室 · Island Arcade</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#144c4c;font:600 16px/1.55 system-ui,"PingFang TC","Microsoft JhengHei",sans-serif;background:radial-gradient(ellipse at top left,#fffbd5,transparent 56%),linear-gradient(160deg,#c7f4e7,#a3eadd 50%,#82dcd8);background-attachment:fixed}
+:root[lang=zh-Hant] [lang=en],:root[lang=en] [lang=zh-Hant],[hidden]{display:none!important}
+main{margin:auto;width:min(1120px,92%);padding:clamp(14px,3.5vw,42px) 0 max(32px,env(safe-area-inset-bottom))}
+header,nav,.bottom,h1,footer{display:flex;align-items:center;gap:12px}
+header,.bottom,footer{justify-content:space-between}header{margin-bottom:24px}
+h1,h2,p{margin:0}h1,h2{line-height:1.25;font-weight:900;letter-spacing:.02em}
+h1{font-size:clamp(24px,4vw,40px);color:#115952}h1 svg{flex:none;width:1.25em;filter:drop-shadow(0 3px #88ba9d)}
+header p{font-size:15px;margin:6px 0 0 3.9em;color:#346962}
+button,a{color:inherit;font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+a{text-decoration:none}button{border:0;min-height:44px;padding:8px 18px;background:#ffffffcf;box-shadow:0 3px #549d9440;border-radius:24px;white-space:nowrap}
+button[aria-pressed=true]{background:#096d68;color:white;box-shadow:0 3px #174f4d}
+a:focus-visible,button:focus-visible{outline:4px solid #a94622;outline-offset:4px}
+nav{flex-wrap:wrap;gap:10px;margin:0 0 22px}
+.game{display:flex;flex-direction:column;border:6px solid #fffdf5;background:#fffdf5;box-shadow:0 5px #dedbbb,0 11px 18px #18756924;border-radius:26px;overflow:hidden;transition:transform .2s}
+@media(hover:hover){.game:hover,button:hover{transform:translateY(-3px)}}
+.hero{flex-direction:row;align-items:center;margin-bottom:28px;border-radius:32px}
+.hero .copy{padding:clamp(20px,4vw,56px);flex:1}
+.hero img{width:56%;object-fit:cover;border-radius:26px;display:block;aspect-ratio:16/9;height:auto}
+.hero h2{font-size:clamp(30px,4vw,48px);margin:8px 0 10px}
+.hero p{font-size:clamp(15px,1.7vw,18px);max-width:25em}
+.hero small{color:#ac4324;font-size:15px}
+strong{display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:38px;padding:8px 19px;background:#087d70;color:white;font-weight:800;box-shadow:0 4px #055b51}
+strong:before{content:"";border:6px solid transparent;border-right:0;border-left:10px solid white}
+.hero strong{margin-top:24px;background:#e44e30;box-shadow:0 5px #ac3624;padding:10px 25px;font-size:18px}
+section{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:24px 18px}
+.cover{width:100%;aspect-ratio:1.45;overflow:hidden;border-radius:21px;background:#95e3de}
+.cover img{display:block;width:100%;height:100%;object-fit:cover;object-position:50% 36%}
+section .copy{flex:1;display:flex;flex-direction:column;padding:15px 12px 16px}
+h2{font-size:23px}p{color:#406361}section p{margin:8px 0 16px;font-size:15px}
+.bottom{margin-top:auto}.bottom small{font-size:14px;color:#39736c}
+footer{margin-top:35px;font-size:14px;flex-wrap:wrap}footer a{text-decoration:underline;text-underline-offset:4px;padding:10px 0}
+@media(max-width:990px){section{grid-template-columns:repeat(3,minmax(0,1fr))}.hero img{width:52%}.hero .copy{padding:24px}.hero strong{margin-top:15px}}
+@media(max-width:750px){section{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{flex-direction:column-reverse;align-items:stretch}.hero img{width:100%;max-height:290px}.hero .copy{padding:16px 20px 22px}.hero h2{margin:4px 0}.hero p{max-width:none}h1{gap:6px}header p{margin-left:0}button{font-size:14px;padding:8px 13px}header{margin-bottom:17px}nav{gap:9px 6px}}
+@media(max-width:540px){section{grid-template-columns:1fr;gap:16px}section .game{flex-direction:row}section .cover{width:38%;aspect-ratio:auto;position:relative}section .cover img{position:absolute;inset:0}section .copy{padding:10px 8px 14px 13px}section h2{font-size:20px}section p{font-size:14px;margin:6px 0 12px}strong{font-size:14px;padding:7px 14px}nav{margin-bottom:17px}.hero{margin-bottom:21px}.hero strong{font-size:16px}.hero small{font-size:14px}header p{font-size:14px}footer{gap:0}}
+@media(max-width:350px){h1{font-size:21px}button{padding-inline:10px}section .cover{width:33%}section strong{padding:7px 10px}.bottom{gap:3px}}
+@media(prefers-reduced-motion:reduce){.game,button{transition:none!important;transform:none!important}}
+</style>
+</head>
+<body>
+<main>
+<header><div><h1><svg viewBox="0 0 50 50" aria-hidden="true"><g fill="#fffef5"><ellipse cx="25" cy="13" rx="8" ry="12"/><ellipse cx="25" cy="37" rx="8" ry="12"/><ellipse cx="25" cy="13" rx="8" ry="12" transform="rotate(60 25 25)"/><ellipse cx="25" cy="37" rx="8" ry="12" transform="rotate(60 25 25)"/><ellipse cx="25" cy="13" rx="8" ry="12" transform="rotate(-60 25 25)"/><ellipse cx="25" cy="37" rx="8" ry="12" transform="rotate(-60 25 25)"/></g><circle cx="25" cy="25" r="9" fill="#ffba36"/></svg><span lang="zh-Hant">小島試玩室</span><span lang="en">Island Arcade</span></h1><p><span lang="zh-Hant">17 款益智遊戲 · 252 關</span><span lang="en">17 puzzle games · 252 levels</span></p></div><button id="lang"><span lang="zh-Hant">English</span><span lang="en">繁體中文</span></button></header>
+<nav><button data-key="all" aria-pressed="true"><span lang="zh-Hant">全部</span><span lang="en">All</span></button><button data-key="space" aria-pressed="false"><span lang="zh-Hant">空間與物理</span><span lang="en">Space & physics</span></button><button data-key="clues" aria-pressed="false"><span lang="zh-Hant">觀察與推理</span><span lang="en">Observation</span></button><button data-key="timing" aria-pressed="false"><span lang="zh-Hant">順序與時機</span><span lang="en">Timing</span></button><button data-key="strategy" aria-pressed="false"><span lang="zh-Hant">數量與策略</span><span lang="en">Strategy</span></button></nav>
+<a class="game hero" href="coaster.html" data-group="space">
+<div class="copy"><small><span lang="zh-Hant">新玩法　／　12 關 ＋ 自由搭建</span><span lang="en">New　/　12 levels + Free build</span></small><h2><span lang="zh-Hant">小島飛車</span><span lang="en">Island Coaster</span></h2><p><span lang="zh-Hant">接上彎道和跳台，讓動物飛上浮墊。切換第一人稱，親自坐一趟你搭的雲霄飛車！</span><span lang="en">Build curves and ramps to land on the floating target. Switch to rider view to try your own coaster!</span></p>
+<strong><span lang="zh-Hant">搭軌試車</span><span lang="en">Build & ride</span></strong></div>
+<img src="covers/coaster.png" alt="" width="640" height="360" fetchpriority="high">
+</a>
+<section><a class="game" href="sunbreak.html" data-group="clues">
+ <div class="cover"><img loading="lazy" width="390" height="844" src="covers/sunbreak.png" alt=""></div>
+ <div class="copy"><h2><span lang="zh-Hant">午睡海灘</span><span lang="en">Siesta Shore</span></h2><p><span lang="zh-Hant">替動物撐傘，讓花朵曬到太陽。同一組傘要兼顧早晚的光線。</span><span lang="en">Shade the pets while keeping flowers sunny as the sun moves.</span></p>
+ <div class="bottom"><small><span lang="zh-Hant">12 關</span><span lang="en">12 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
+</a>
+<a class="game" href="corn.html" data-group="timing">
+ <div class="cover"><img loading="lazy" width="390" height="844" src="covers/corn.png" alt=""></div>
+ <div class="copy"><h2><span lang="zh-Hant">噗噗玉米鍋</span><span lang="en">Popcorn Bay</span></h2><p><span lang="zh-Hant">點熱玉米，讓整鍋連鎖爆開。金粒傳四邊，紫粒傳斜角。</span><span lang="en">Heat kernels to start a chain. Gold pops heat the sides, purple pops heat the corners.</span></p>
+ <div class="bottom"><small><span lang="zh-Hant">16 關</span><span lang="en">16 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
+</a>
+<a class="game" href="cargo.html" data-group="space">
+ <div class="cover"><img loading="lazy" width="390" height="844" src="covers/cargo.png" alt=""></div>
+ <div class="copy"><h2><span lang="zh-Hant">海灣裝箱所</span><span lang="en">Cargo Cove</span></h2><p><span lang="zh-Hant">旋轉整組貨箱，讓每一箱都有支撐，剛好填滿貨艙。</span><span lang="en">Turn each set and fill the hold. Leave no gaps underneath.</span></p>
+ <div class="bottom"><small><span lang="zh-Hant">16 關</span><span lang="en">16 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
+</a>
+<a class="game" href="pearl.html" data-group="clues">
+ <div class="cover"><img loading="lazy" width="390" height="844" src="covers/pearl.png" alt=""></div>
+ <div class="copy"><h2><span lang="zh-Hant">珍珠偵探</span><span lang="en">Pearl Patrol</span></h2><p><span lang="zh-Hant">用有限的秤重機會，找出唯一重量不同的貝殼。</span><span lang="en">Use the balance to identify the one shell with a different weight.</span></p>
+ <div class="bottom"><small><span lang="zh-Hant">8 關</span><span lang="en">8 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
+</a>
+<a class="game" href="clockband.html" data-group="timing">
+ <div class="cover"><img loading="lazy" width="390" height="844" src="covers/clockband.png" alt=""></div>
+ <div class="copy"><h2><span lang="zh-Hant">發條樂團</span><span lang="en">Clockwork Trio</span></h2><p><span lang="zh-Hant">轉動樂手的發條，讓每一拍同時響起的樂器數符合樂譜。</span><span lang="en">Shift the rhythms to match the number of instruments on every beat.</span></p>
+ <div class="bottom"><small><span lang="zh-Hant">16 關</span><span lang="en">16 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
+</a>
+<a class="game" href="sugarroll.html" data-group="space">
+ <div class="cover"><img loading="lazy" width="390" height="844" src="covers/sugarroll.png" alt=""></div>
+ <div class="copy"><h2><span lang="zh-Hant">翻糖工坊</span><span lang="en">Sugar Fold</span></h2><p><span lang="zh-Hant">把一整排蛋糕翻到隔壁，疊出指定的夾層順序。</span><span lang="en">Flip rows of cakes to match the order, layer by layer.</span></p>
+ <div class="bottom"><small><span lang="zh-Hant">12 關</span><span lang="en">12 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
+</a>
+<a class="game" href="juice.html" data-group="strategy">
+ <div class="cover"><img loading="lazy" width="390" height="844" src="covers/juice.png" alt=""></div>
+ <div class="copy"><h2><span lang="zh-Hant">蜜橙分裝所</span><span lang="en">Citrus Counter</span></h2><p><span lang="zh-Hant">在三個量桶間調整果汁份量。善用截流閥，讓每桶都符合訂單。</span><span lang="en">Pump juice between tanks. Use the blue cutoff to match the order.</span></p>
+ <div class="bottom"><small><span lang="zh-Hant">16 關</span><span lang="en">16 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
+</a>
+<a class="game" href="inn.html" data-group="clues">
+ <div class="cover"><img loading="lazy" width="390" height="844" src="covers/inn.png" alt=""></div>
+ <div class="copy"><h2><span lang="zh-Hant">小島旅店</span><span lang="en">Island Inn</span></h2><p><span lang="zh-Hant">依圖卡交換房間，讓每位房客的要求都打勾。</span><span lang="en">Swap rooms until every guest request is met.</span></p>
+ <div class="bottom"><small><span lang="zh-Hant">16 關</span><span lang="en">16 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
+</a>
+<a class="game" href="glaze.html" data-group="timing">
+ <div class="cover"><img loading="lazy" width="390" height="844" src="covers/glaze.png" alt=""></div>
+ <div class="copy"><h2><span lang="zh-Hant">彩釉印花坊</span><span lang="en">Glaze Studio</span></h2><p><span lang="zh-Hant">依序蓋上彩釉，讓花磚和樣板相同。後印的顏色會蓋住原色。</span><span lang="en">Print colored patterns to match a ceramic panel. Each glaze covers earlier colors.</span></p>
+ <div class="bottom"><small><span lang="zh-Hant">16 關</span><span lang="en">16 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
+</a>
+<a class="game" href="bread.html" data-group="strategy">
+ <div class="cover"><img loading="lazy" width="390" height="844" src="covers/bread.png" alt=""></div>
+ <div class="copy"><h2><span lang="zh-Hant">麵包算算屋</span><span lang="en">Bun Bakery</span></h2><p><span lang="zh-Hant">用加減乘除合併麵包，算出指定的數字。</span><span lang="en">Combine every bun with arithmetic to reach the target.</span></p>
+ <div class="bottom"><small><span lang="zh-Hant">16 關</span><span lang="en">16 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
+</a>
+<a class="game" href="feast.html" data-group="strategy">
+ <div class="cover"><img loading="lazy" width="390" height="844" src="covers/feast.png" alt=""></div>
+ <div class="copy"><h2><span lang="zh-Hant">糰子對決</span><span lang="en">Dango Duel</span></h2><p><span lang="zh-Hant">挑一盤拿糰子，設法讓最後一顆留給自己。</span><span lang="en">Take sweets from one plate. Plan ahead to win the last one.</span></p>
+ <div class="bottom"><small><span lang="zh-Hant">16 關</span><span lang="en">16 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
+</a>
+<a class="game" href="buoy.html" data-group="space">
+ <div class="cover"><img loading="lazy" width="390" height="844" src="covers/buoy.png" alt=""></div>
+ <div class="copy"><h2><span lang="zh-Hant">浮標解繩灣</span><span lang="en">Knot Bay</span></h2><p><span lang="zh-Hant">拖動橘色浮標，讓繩子彼此分開，也避開其他浮標。</span><span lang="en">Drag orange buoys to untangle all ropes. Keep them clear of other buoys.</span></p>
+ <div class="bottom"><small><span lang="zh-Hant">16 關</span><span lang="en">16 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
+</a>
+<a class="game" href="quilt.html" data-group="space">
+ <div class="cover"><img loading="lazy" width="390" height="844" src="covers/quilt.png" alt=""></div>
+ <div class="copy"><h2><span lang="zh-Hant">小島裁縫屋</span><span lang="en">Quilt Cove</span></h2><p><span lang="zh-Hant">沿著縫線分裁。每份留下的格數要和鈕扣上的數字一樣。</span><span lang="en">Cut along seams. Leave each button on a piece of its own with the matching area.</span></p>
+ <div class="bottom"><small><span lang="zh-Hant">16 關</span><span lang="en">16 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
+</a>
+<a class="game" href="post.html" data-group="timing">
+ <div class="cover"><img loading="lazy" width="390" height="844" src="covers/post.png" alt=""></div>
+ <div class="copy"><h2><span lang="zh-Hant">小島郵務站</span><span lang="en">Parcel Pier</span></h2><p><span lang="zh-Hant">信架後放先取，輸送帶先放先取。分配來信，讓郵差從 1 開始按號碼寄出。</span><span lang="en">Store the first letter on a rack or belt. Send each number in order using two opposite queue rules.</span></p>
+ <div class="bottom"><small><span lang="zh-Hant">16 關</span><span lang="en">16 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
+</a>
+<a class="game" href="honey.html" data-group="strategy">
+ <div class="cover"><img loading="lazy" width="390" height="844" src="covers/honey.png" alt=""></div>
+ <div class="copy"><h2><span lang="zh-Hant">蜂蜜小農場</span><span lang="en">Honey Harvest</span></h2><p><span lang="zh-Hant">看每日花蜜預報，選擇採收或擴建。在花季結束前裝滿訂單。</span><span lang="en">Read the nectar forecast. Spend a day building or harvest jars to fill each order before the season ends.</span></p>
+ <div class="bottom"><small><span lang="zh-Hant">16 關</span><span lang="en">16 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
+</a>
+<a class="game" href="hat.html" data-group="clues">
+ <div class="cover"><img loading="lazy" width="390" height="844" src="covers/hat.png" alt=""></div>
+ <div class="copy"><h2><span lang="zh-Hant">海風帽舖</span><span lang="en">Breezy Hats</span></h2><p><span lang="zh-Hant">比較改帽前後兩組樣品，推理帽型、帽帶與帽飾的改造規則。</span><span lang="en">Compare two before-and-after pairs. Apply each rule to the crown, band and pin.</span></p>
+ <div class="bottom"><small><span lang="zh-Hant">16 關</span><span lang="en">16 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
+</a></section>
+<footer><span><span lang="zh-Hant">請使用支援 WebGL 2 的瀏覽器。按上一頁可回來換遊戲，進度保存在本機。</span><span lang="en">Requires WebGL 2. Use Back to switch games. Progress is saved on this device.</span></span><a href="../"><span lang="zh-Hant">小島花徑與彈射接龍</span><span lang="en">Bloom & Solitaire</span></a></footer>
+</main>
+<script>
+const root=document.documentElement,filters=[...document.querySelectorAll('nav button')];
+function select(key){
+ if(!filters.some(b=>b.dataset.key===key))key='all';
+ for(const b of filters)b.setAttribute('aria-pressed',String(key===b.dataset.key));
+ for(const a of document.querySelectorAll('[data-group]'))a.hidden=key!=='all'&&key!==a.dataset.group;
+ history.replaceState({key,lang:root.lang},'');
+}
+root.lang=history.state?.lang||'zh-Hant';
+select(history.state?.key);
+for(const b of filters)b.onclick=()=>select(b.dataset.key);
+document.querySelector('#lang').onclick=()=>{
+ root.lang=root.lang==='en'?'zh-Hant':'en';
+ select(history.state?.key);
+};
+</script>
+</body>
+</html>
