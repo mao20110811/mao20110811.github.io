@@ -577,18 +577,14 @@ article span i.uk-ic{width:1rem;height:1rem}
  #stars .uk-ic{width:1.78rem;height:1.78rem}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
-#tool,#loose{position:fixed;pointer-events:none;z-index:3}
+#tool{position:fixed;pointer-events:none;z-index:3}
 #tool{width:5.3rem;height:3.975rem;translate:-8% -91%}
 #tool i{width:100%;transform-origin:8% 91%;animation:stroke .25s ease-in-out infinite alternate}
 #tool.flip i{scale:-1 1}
 #tool:after{content:"";position:absolute;left:8%;top:91%;width:.62rem;height:.62rem;border:.14rem solid white;border-radius:50%;translate:-50% -50%;box-shadow:0 0 0 .12rem #116454;background:#20b697}
 @keyframes stroke{to{transform:translate(.36rem,-.24rem) rotate(-6deg)}}
-#loose{translate:-50% -64%;filter:drop-shadow(0 .4rem .2rem #48231778);rotate:-4deg}
-#loose svg{width:100%;height:100%;overflow:visible}
 #work,#bench{touch-action:none}
 .woodchip{position:absolute;pointer-events:none;background:#ffcb68;border:.07rem solid #9a532d;width:.52rem;height:.26rem;border-radius:.16rem;z-index:2}
-#loose{transition:scale .1s,opacity .1s}
-#loose.snapping{scale:.46;opacity:.62;rotate:0deg}
 #bench::before{content:"";position:absolute;inset:-.49rem;touch-action:none}
 #board{position:relative}
 #stage:active,#board:active{cursor:grabbing}
@@ -600,11 +596,21 @@ article span i.uk-ic{width:1rem;height:1rem}
 #modes button[aria-pressed=false]{color:#20645e;background:#fff6dc;text-shadow:none}
 #modes button[aria-pressed=false] .uk-ic{border-radius:50%;background-color:#20726c}
 #modes .uk-ic-handsaw{width:1.8rem}
-#direction i{rotate:90deg}
-#board.assembling{cursor:grab}
 #tool.rest i{animation:none}
-#loose.snapping{opacity:.22}
 #note{font-size:.88rem}
+#desk{position:absolute;inset:20% 0 0}
+#table{position:absolute;left:3%;width:83%;height:75%;touch-action:none;cursor:grab;box-shadow:0 0 0 .2rem #733e31,0 0 0 .45rem #fed182,0 .22rem 0 .51rem #b06036,0 .32rem 0 .56rem #763d2b}
+#table:active{cursor:grabbing}
+#table svg{width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 0 4px #143f38)}
+#lift{position:absolute;right:0;width:11%;height:75%;background:#fff7e1;display:flex;align-items:center;flex-direction:column;border:.16rem solid white;border-radius:1rem;box-shadow:0 .25rem #20525455;font-size:.86rem;padding:.38rem 0}
+#lift input{height:85%;min-height:0;width:100%;writing-mode:vertical-lr;direction:rtl;accent-color:#00a78a;touch-action:none;cursor:ns-resize}
+#desk nav{position:absolute;bottom:1%;width:100%;gap:.34rem}
+#desk button{font-size:.9rem;padding:.14rem .62rem .28rem;min-height:max(36px,2.37rem)}
+#glue:not(:disabled){outline:.18rem solid #4efd8c}
+#glue i{height:1.1rem;width:1.1rem}
+#board:focus{outline:none}
+#bench{background:#683f2e}
+#work:has(#desk:not([hidden])) #modes{translate:0 -.29rem}
 </style>
 <script>/*!
 The MIT License
@@ -6903,7 +6909,7 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
     const back=o.b?width?max(error(width,o.x),...up.map(p=>max(error(p.h,o.b),abs(p.z+seat.h*.4)/seat.h))):1:up.length?1:0;
     const size=max(error(seat.w,o.x),error(seat.h,o.z),1-W.area(seat.poly)/(seat.w*seat.h));
     const length=points.length?max(...points.map(p=>error(p.h,o.l))):1;
-    const unsupported=points.length<3||!W.inside(seat.poly,[0,0]);
+    const unsupported=seat.vertical||points.length<3||!W.inside(seat.poly,[0,0]);
     const reason=unsupported?'support':tilt>.38?'tilt':size>.35?'seat':length>.38?'length':back>.42?'back':'ok';
     const stars=reason!=='ok'?0:max(tilt,size,length,back)<.16?3:2;
     return {points,peak,tilt,reason,stars,ok:!!stars,unsupported};
@@ -6911,6 +6917,249 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
   const api={orders,stock,join,inspect,feet,support};
   if(typeof module==='object')module.exports=api;else root.Joinery=api;
 })(globalThis);
+</script>
+<script>// Each board has its own rigid transform. Links form a forest. No board is
+// assigned a purpose when it is cut, moved, turned or joined.
+((root)=>{
+  const W=typeof module==='object'?require('./saw'):root.Wood;
+  const {abs,max,min,hypot}=Math;
+  const add=(a,b)=>a.map((v,i)=>v+b[i]),sub=(a,b)=>a.map((v,i)=>v-b[i]);
+  const mul=(a,k)=>a.map(v=>v*k),dot=(a,b)=>a.reduce((s,v,i)=>s+v*b[i],0);
+  const center=P=>{const b=W.bounds(P);return [b.x+b.w/2,b.y+b.h/2];};
+  const shift=(P,d)=>P.map(p=>add(p,d));
+  function timber(raw,id){
+    const [x,z]=center(raw),{w,h}=W.bounds(raw);
+    return {id,raw,w,h,poly:shift(raw,[-x,-z]),kind:'seat',c:[x,0,z],
+      u:[1,0,0],v:[0,0,1],n:[0,1,0]};
+  }
+  function split(items,p,line){
+    const chunks=W.saw([p.raw],line);
+    if(!chunks||chunks.length===1)return chunks?items:null;
+    const mid=center(p.raw),id=1+max(...items.map(q=>q.id));
+    const a=line[0],b=line.at(-1),axis=[b[1]-a[1],a[0]-b[0]];
+    const normal=mul(axis,.18/(hypot(...axis)||1));
+    // Open the kerf along its normal. Shift the neighbouring stock too so
+    // that repeated cuts do not push the new offcut into an older one.
+    const d=P=>mul(normal,dot(sub(center(P),mid),normal)>=0?1:-1);
+    return items.filter(q=>q!==p).map(q=>{
+      const [x,z]=d(q.raw);
+      return {...q,delta:[x,z],grain:add(q.grain||[0,0],[x,z]),raw:shift(q.raw,[x,z]),c:q.moved?q.c:add(q.c,[x,0,z])};
+    }).concat(chunks.map((P,i)=>{
+      let delta=d(P);
+      if(i===1&&dot(delta,d(chunks[0]))>0)delta=mul(delta,-1);
+      return {...timber(shift(P,delta),id+i),delta,grain:add(p.grain||[0,0],delta)};
+    }));
+  }
+  function group(links,id){
+    const ids=new Set([id]);
+    for(const i of ids)for(const [a,b] of links){
+      if(i===a)ids.add(b);
+      if(i===b)ids.add(a);
+    }
+    return ids;
+  }
+  function move(items,ids,d){
+    return items.map(p=>ids.has(p.id)?{...p,moved:true,c:add(p.c,d)}:p);
+  }
+  function turn(items,ids,id,axis){
+    const pivot=items.find(p=>p.id===id).c;
+    const rot=([x,y,z])=>axis==='y'?[z,y,-x]:[x,-z,y];
+    return items.map(p=>ids.has(p.id)?{...p,moved:true,c:add(pivot,rot(sub(p.c,pivot))),
+      u:rot(p.u),v:rot(p.v),n:rot(p.n)}:p);
+  }
+  const point=(p,[x,y],t=0)=>add(add(add(p.c,mul(p.u,x)),mul(p.v,y)),mul(p.n,t));
+  const corners=p=>p.poly.flatMap(q=>[point(p,q,-.16),point(p,q,.16)]);
+  const extent=p=>p.u.map((v,i)=>abs(v)*p.w/2+abs(p.v[i])*p.h/2+abs(p.n[i])*.16);
+  function bounds(items){
+    const lo=[Infinity,Infinity,Infinity],hi=lo.map(x=>-x);
+    for(const p of items)extent(p).forEach((e,i)=>{
+      lo[i]=min(lo[i],p.c[i]-e);hi[i]=max(hi[i],p.c[i]+e);
+    });
+    return {lo,hi,mid:mul(add(lo,hi),.5),size:sub(hi,lo)};
+  }
+  // Closest point on the extruded, possibly non-convex sawn outline.
+  function closest(p,x){
+    const q=sub(x,p.c),uv=[dot(p.u,q),dot(p.v,q)];
+    return point(p,W.inside(p.poly,uv)?uv:W.edge(p.poly,uv).point,max(-.16,min(.16,dot(q,p.n))));
+  }
+  function match(items,ids,active){
+    let best;
+    const fixed=items.filter(p=>!ids.has(p.id));
+    for(const a of items)if(ids.has(a.id))for(const b of fixed){
+      const size=add(extent(a),extent(b)),diff=sub(a.c,b.c);
+      const sep=size.map((s,i)=>abs(diff[i])-s);
+      if(max(...sep)>.31)continue;
+      const axis=sep.indexOf(max(...sep));
+      // Resolve a shallow overlap along the closest face before testing
+      // against the actual contours, including concave edges.
+      const push=[0,0,0];
+      if(sep[axis]<0)push[axis]=-sep[axis]*(diff[axis]<0?-1:1);
+      if(abs(push[axis])>.55)continue;
+      const A={...a,c:add(a.c,push)};
+      let from,to,dist=Infinity;
+      for(const seed of [mul(add(A.c,b.c),.5),A.c,b.c,...corners(A),...corners(b)]){
+        let x=seed,y;
+        for(let i=0;i<3;i++){y=closest(b,x);x=closest(A,y);}
+        const d=hypot(...sub(x,y));
+        if(d<dist){from=x;to=y;dist=d;}
+        if(d<.0001)break;
+      }
+      if(dist>.31)continue;
+      const delta=add(push,sub(to,from));
+      const score=hypot(...delta)+(a.id===active?0:.12);
+      if(!best||score<best.score)best={a:a.id,b:b.id,delta,from:sub(from,push),to,score};
+    }
+    return best;
+  }
+  function connect(items,links,hit){
+    const ids=group(links,hit.a);
+    if(ids.has(hit.b))throw Error('Already joined');
+    return {items:move(items,ids,hit.delta),links:links.concat([[hit.a,hit.b]])};
+  }
+  // Infer a sitting surface only for the customer. Keep the complete assembly
+  // in the original orientation, including stray rails and upside-down feet.
+  function result(items,links,id){
+    if(!links.length)return [];
+    const ids=group(links,links.some(e=>e.includes(id))?id:links.at(-1)[0]);
+    const body=items.filter(p=>ids.has(p.id));
+    const area=p=>abs(p.n[1])*W.area(p.poly);
+    const top=body.reduce((a,b)=>area(a)>area(b)?a:b);
+    const origin=add(top.c,[0,-.16,0]);
+    return [top,...body.filter(q=>q!==top)].map(p=>{
+      const c=sub(p.c,origin),half=extent(p);
+      const shape={...p,c},pts=corners(shape);
+      if(p===top){
+        let poly=p.n[1]?p.poly.map(q=>{const [x,,z]=point(shape,q);return [x,z];}):
+          [[-half[0],-half[2]],[half[0],-half[2]],[half[0],half[2]],[-half[0],half[2]]];
+        if(W.area(poly)<0)poly.reverse();
+        return {...shape,kind:'seat',w:half[0]*2,h:half[2]*2,poly,vertical:!p.n[1]};
+      }
+      const low=pts.filter(q=>q[1]<c[1]-half[1]+.09);
+      const foot=mul(low.reduce(add,[0,0,0]),1/low.length);
+      const leg=c[1]-half[1]<-.065;
+      return {...shape,kind:leg?'leg':'back',x:leg?foot[0]:c[0],z:leg?foot[2]:c[2],
+        w:half[0]*2,h:leg?half[1]-c[1]:c[1]+half[1]-.32,skew:0};
+    });
+  }
+  const api={add,sub,mul,center,timber,split,group,move,turn,match,connect,point,bounds,extent,result};
+  if(typeof module==='object')module.exports=api;else root.Glue=api;
+})(globalThis);
+</script>
+<script>// The workbench shares the island renderer. Ray picking and rendering use
+// the same orthographic camera, including when the player orbits the table.
+window.woodTable=function(el,renderer){
+  const T=THREE,G=Glue,A=IslandArt.carpentry;
+  const {sin,cos,min,max}=Math;
+  const scene=new T.Scene(),cam=new T.OrthographicCamera(-4,4,2,-2,.1,120);
+  const light=new T.DirectionalLight(0xfff6df,1.65);
+  light.position.set(-3,7,4);
+  scene.background=new T.Color(0x79513d);
+  scene.add(light,new T.HemisphereLight(0xfff8e4,0xffdcbd,1.97));
+  const meshes=new Map(),mid=new T.Vector3();
+  let yaw=0,pitch=.91,unit=1,visible=false,items=[],hint;
+  const vec=a=>new T.Vector3(...a);
+  function mesh(p,theme){
+    const m=A.plank({...p,kind:'seat'},theme);
+    pose(m,p);
+    return m;
+  }
+  function pose(m,p){
+    m.position.copy(vec(p.c)).addScaledVector(vec(p.n),-.16);
+    m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(vec(p.u),vec(p.v).negate(),vec(p.n)));
+  }
+  function camera(){
+    const r=el.getBoundingClientRect();
+    if(!r.width||!items.length)return;
+    cam.position.set(sin(yaw)*cos(pitch),sin(pitch),cos(yaw)*cos(pitch)).multiplyScalar(48).add(mid);
+    cam.lookAt(mid);cam.updateMatrixWorld();
+    const w=r.width/unit/2,h=r.height/unit/2;
+    Object.assign(cam,{left:-w,right:w,top:h,bottom:-h});cam.updateProjectionMatrix();
+    mark();
+  }
+  function fit(){
+    if(!visible||!items.length)return;
+    const r=el.getBoundingClientRect(),b=G.bounds(items);
+    mid.copy(vec(b.mid));
+    const [w,h,d]=b.size,s=Math.abs(sin(yaw)),c=Math.abs(cos(yaw));
+    unit=min(r.width/(w*c+d*s+.74),r.height/((d*c+w*s)*sin(pitch)+h*cos(pitch)+.68),r.width/3);
+    camera();
+  }
+  function project(a){
+    const v=vec(a).project(cam),r=el.getBoundingClientRect();
+    return [r.left+r.width*(1+v.x)/2,r.top+r.height*(1-v.y)/2];
+  }
+  function mark(){
+    const m=el.querySelector('svg'),r=el.getBoundingClientRect();
+    m.hidden=!hint;
+    if(!hint){m.innerHTML='';return;}
+    const [[x,y],[u,v]]=[hint.from,hint.to].map(q=>G.sub(project(q),[r.x,r.y]));
+    m.innerHTML='<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="#98ff76" stroke-width="5" stroke-linecap="round"/>'+
+      '<circle cx="'+x+'" cy="'+y+'" r="5" fill="#ffb338" stroke="white" stroke-width="2"/>'+
+      '<circle cx="'+u+'" cy="'+v+'" r="8" fill="#0eba80" stroke="white" stroke-width="2"/>'+
+      '<circle cx="'+u+'" cy="'+v+'" r="3" fill="white"/>';
+  }
+  function update(stock,selected,ids,hit,reframe){
+    items=stock;hint=hit;visible=!el.hidden;
+    if(!visible)return;
+    for(const [id,m] of meshes)if(!items.some(p=>p.id===id&&p.poly===m.userData.poly)){
+      A.disposePlank(m);meshes.delete(id);
+    }
+    for(const p of items){
+      if(!meshes.has(p.id)){
+        const m=mesh(p,0);
+        m.userData={id:p.id,poly:p.poly};meshes.set(p.id,m);scene.add(m);
+      }
+      const m=meshes.get(p.id);
+      pose(m,p);
+      for(const mat of m.material){
+        mat.color.set(mat.map?(selected===p.id?0x73fff2:ids.has(p.id)?0xc4ffde:hit?.b===p.id?0xb3ffa8:0xffffff):0xb76437);
+        mat.emissive.set(selected===p.id?0x007e80:hit?.b===p.id?0x157c26:0x000000);
+      }
+    }
+    if(reframe)fit();else mark();
+  }
+  function pick(x,y){
+    // Test the projected triangles of the actual extrusions. Depth wins
+    // where several planks overlap in the view.
+    const r=el.getBoundingClientRect(),u=2*(x-r.x)/r.width-1,v=1-2*(y-r.y)/r.height;
+    let best=Infinity,id;
+    const a=new T.Vector3(),b=new T.Vector3(),c=new T.Vector3();
+    for(const [key,m] of meshes){
+      m.updateMatrixWorld();
+      const M=new T.Matrix4().multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse).multiply(m.matrixWorld);
+      const pos=m.geometry.attributes.position;
+      for(let i=0;i<pos.count;i+=3){
+        a.fromBufferAttribute(pos,i).applyMatrix4(M);
+        b.fromBufferAttribute(pos,i+1).applyMatrix4(M).sub(a);
+        c.fromBufferAttribute(pos,i+2).applyMatrix4(M).sub(a);
+        const d=b.x*c.y-b.y*c.x;
+        if(Math.abs(d)<1e-10)continue;
+        const f=((u-a.x)*c.y-(v-a.y)*c.x)/d,g=((v-a.y)*b.x-(u-a.x)*b.y)/d;
+        if(f<0||g<0||f+g>1)continue;
+        const depth=a.z+f*b.z+g*c.z;
+        if(depth<best){id=key;best=depth;}
+      }
+    }
+    return id;
+  }
+  function render(){
+    if(!visible)return;
+    const r=el.getBoundingClientRect(),canvas=renderer.domElement;
+    const k=canvas.width/innerWidth,l=canvas.height/innerHeight;
+    const rect=[r.x*k,(innerHeight-r.bottom)*l,r.width*k,r.height*l].map(Math.round);
+    renderer.setViewport(...rect);renderer.setScissor(...rect);renderer.setScissorTest(true);
+    renderer.render(scene,cam);
+    renderer.setScissorTest(false);renderer.setViewport(0,0,canvas.width,canvas.height);
+  }
+  return {render,mesh,update,fit,pick,project,
+    reset(){yaw=0;pitch=.91;},
+    orbit(dx,dy){yaw-=dx*.016;pitch=max(.38,min(1.45,pitch+dy*.011));fit();},
+    drag(dx,dy){
+      const x=dx/unit,z=dy/(unit*sin(pitch));
+      return [x*cos(yaw)+z*sin(yaw),0,z*cos(yaw)-x*sin(yaw)];
+    }
+  };
+};
 </script>
 <script>window.workshopScene=function(canvas,stage){
   const A=IslandArt,{sin,cos,PI,max,min,hypot}=Math,{mix,smooth}=A;
@@ -6921,7 +7170,7 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
   const actor=new A.Cast(world.scene,A.characterMaterial());
   const calm=matchMedia('(prefers-reduced-motion: reduce)');
   world.sun.shadow.mapSize.set(768,768);
-  let stock,pieces,assembling,trial,elapsed=0,settled,prior=0,flash,age=0,callback;
+  let stock,pieces,assembling,trial,elapsed=0,settled,prior=0,callback;
   let scale,offsetX,offsetY,roll=0,pitch=0;
   function resize(){
     const box=stage.getBoundingClientRect(),w=innerWidth,h=innerHeight;
@@ -6936,38 +7185,13 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
   const build=new THREE.Group(),model=new THREE.Group();
   world.scene.add(build,model);
   const sample=new A.Garden(model,world.materials);
-  let yaw=-.42,tilt=0,spin=-.25,ghost,proposal;
+  const table=woodTable(document.querySelector('#table'),world.renderer);
+  let yaw=-.42,tilt=0,spin=-.25;
   function dims(){
-    const seat=pieces[0],up=pieces.filter(p=>p.kind==='back');
-    const high=max(0,...up.map(p=>p.h));
-    const l=max(stock.l,...pieces.filter(p=>p.kind==='leg').map(p=>p.h));
-    const w=max(seat?.w||0,...up.map(p=>p.w));
-    const unit=min(44,145/max(w,1),120/(l+high+.3));
-    return {unit,l,high};
-  }
-  function target(x,y){
-    const r=stage.getBoundingClientRect(),k=r.width/460;
-    const px=(x-r.x-r.width/2)/k-88,py=(y-r.top-r.height*.585)/k;
-    if(Math.abs(px)>103||py< -153||py>74)return null;
-    if(!pieces.length)return [0,0];
-    const {unit,l}=dims(),seat=pieces[0];
-    const u=px/unit,v=((py+(8+(l+.32)*unit)*cos(theta))/sin(theta)-14)/unit;
-    let point=[u*cos(spin)-v*sin(spin),v*cos(spin)+u*sin(spin)];
-    if(!Wood.inside(seat.poly,point))point=Wood.edge(seat.poly,point).point;
-    return point.map(q=>q*.84);
-  }
-  function clearPreview(){
-    if(ghost)A.carpentry.disposePlank(ghost);
-    proposal=ghost=null;
-  }
-  function preview(p){
-    if(!p)return clearPreview();
-    if(!proposal||proposal.raw!==p.raw||p.kind!==proposal.kind){
-      clearPreview();ghost=A.carpentry.plank(p,stock.id%3);
-      for(const m of ghost.material){m.transparent=true;m.opacity=.74;m.color.set(0x75f6c5);}
-      build.add(ghost);
-    }
-    proposal=p;ghost.position.x=p.x;ghost.position.z=p.z;
+    if(!pieces.length)return {unit:44,l:0};
+    const {lo,hi}=Glue.bounds(pieces),l=max(0,-lo[1]);
+    const radius=max(...[0,2].map(i=>max(-lo[i],hi[i])));
+    return {unit:min(44,74/radius,112/(hi[1]+l)),l};
   }
   function reference(){
     const {x:w,z:d,b:back,l}=stock;
@@ -7046,10 +7270,6 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
     build.rotation.set(pitch,spin+(testing?progress*(-.32-spin):0),roll,'YXZ');
     build.scale.setScalar(unit);
     if(seat)b.shadow(pos,8.12,14,seat.w*unit*.65,seat.h*unit*.7);
-    for(let i=0;i<pieces.length;i++){
-      const p=pieces[i],g=build.children[i];
-      g.position.y=(p.kind==='back'?.32:0)+(!calm.matches&&flash===i?.52*(1-smooth(0,.3,age)):0);
-    }
     const joining=assembling||!!seat;
     if(joining&&!testing&&!seat){
       b.put('stump',0xca733c,88,10,14,67,4,65);
@@ -7090,12 +7310,12 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
     }
     b.end();
     world.renderer.render(world.scene,world.camera);
+    if(assembling&&!testing)table.render();
   }
   function frame(ms){
     const dt=prior?min(.09,(ms-prior)/1000):0;
     prior=ms;
     if(stock&&!document.hidden){
-      age+=dt;
       if(trial)elapsed=calm.matches?3:elapsed+dt;
       draw(calm.matches?0:ms/1000);
       if(trial&&!settled&&elapsed>=2.65){settled=true;callback();}
@@ -7104,19 +7324,19 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
   }
   requestAnimationFrame(frame);
   return {
-    show(o,parts,mode,added){
-      clearPreview();
+    show(o,parts,mode){
+
       if(o!==stock){yaw=-.42;tilt=0;spin=-.25;stock=o;reference();}
-      pieces=parts;assembling=mode;flash=added;trial=null;age=elapsed=roll=pitch=0;
+      pieces=parts;assembling=mode;trial=null;elapsed=roll=pitch=0;
       for(const child of [...build.children])A.carpentry.disposePlank(child);
-      for(const p of parts)build.add(A.carpentry.plank(p,stock.id%3));
+      for(const p of parts)build.add(table.mesh(p,stock.id%3));
     },
     rotate(left,dx,dy){
       if(left){yaw+=dx;tilt=max(-1.95,min(1.4,tilt+dy));}
       else spin+=dx;
     },
-    sit(result,end){clearPreview();trial=result;elapsed=0;settled=false;callback=end;},
-    resize,target,preview
+    sit(result,end){trial=result;elapsed=0;settled=false;callback=end;},
+    resize,table
   };
 };
 </script>
@@ -7133,7 +7353,16 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
   <div id="modes">
    <button id="saw"><i class="uk-ic-handsaw"></i><span></span></button>
    <button id="mount"><i class="uk-ic uk-ic-plus"></i><span></span></button>
-   <button id="direction"><i class="uk-ic uk-ic-swap"></i><span></span></button>
+
+  </div>
+  <div id="desk" hidden>
+   <div id="table" hidden><svg aria-hidden="true"></svg></div>
+   <label id="lift"><span></span><input type="range" min="-4" max="4" step=".04" value="0"></label>
+   <nav>
+    <button id="yaw"></button><button id="flip"></button>
+    <button id="detach" class="coral"></button>
+    <button id="glue" class="gold"><i class="uk-ic uk-ic-check"></i><span></span></button>
+   </nav>
   </div>
   <div id="bench">
    <svg id="board" tabindex="0" role="application" xmlns="http://www.w3.org/2000/svg"></svg>
@@ -7147,7 +7376,7 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
   </nav>
  </footer>
 </main>
- <div id="tool" hidden><i class="uk-ic-handsaw"></i></div><div id="loose" hidden></div>
+ <div id="tool" hidden><i class="uk-ic-handsaw"></i></div>
 
 <section id="result" hidden>
  <div id="stars"></div>
@@ -7158,10 +7387,10 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
 <dialog><div><h2></h2><button class="coral" id="close"><i class="uk-ic uk-ic-close"></i></button></div><article></article></dialog>
 <script>(()=>{
   const $=s=>document.querySelector(s),board=$('#board'),modal=$('dialog');
-  const {orders,inspect,join}=Joinery;
+  const {orders,inspect}=Joinery;
   const scene=workshopScene($('#sea'),$('#stage'));
   if(!scene){$('#game').textContent='需要 WebGL 2 · WebGL 2 required';return;}
-  const key='island.carpenter.free.v1',calm=matchMedia('(prefers-reduced-motion: reduce)');
+  const key='island.carpenter.glue.v1',calm=matchMedia('(prefers-reduced-motion: reduce)');
   const player={id:0,best:orders.map(()=>0),en:!navigator.language.startsWith('zh'),sound:true,music:false};
   try{
     const d=JSON.parse(localStorage.getItem(key));
@@ -7173,8 +7402,9 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
   const tr=(zh,en)=>player.en?en:zh;
   const icon=name=>'<i class="uk-ic uk-ic-'+name+'" aria-hidden="true"></i>';
   const stars=n=>[1,2,3].map(i=>icon(i<=n?'star':'star0')).join('');
-  let o,parts,loose,history,mode,up,down,pending,phase,ac,music,selected;
-  const W=Wood,stage=$('#stage'),bench=$('#bench'),tool=$('#tool'),floating=$('#loose');
+  let o,parts,items,links,history,mode,down,pending,phase,ac,music,selected,hit;
+  const W=Wood,G=Glue,stage=$('#stage'),bench=$('#bench'),tool=$('#tool');
+  const table=$('#table'),view=scene.table,lift=$('#lift input');
   const name=item=>player.en?item.en:item.zh;
   const notice=text=>$('#note').textContent=text;
   function audio(){
@@ -7213,6 +7443,11 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
     $('#sample').innerHTML=icon('swap')+tr('轉動樣品','Rotate');
     $('#orders span').textContent=(o.id+1)+' / '+orders.length;
     $('#label').textContent=name(o);
+    $('#yaw').textContent=tr('平轉','Turn');
+    $('#flip').textContent=tr('翻立','Flip');
+    $('#detach').textContent=tr('拆開','Split');
+    $('#glue span').textContent=tr('黏合','Glue');
+    $('#lift span').textContent=tr('高低','Lift');
     for(const [id,zh,en] of [['saw','鋸木','Saw'],['mount','組裝','Build'],['undo','復原','Undo'],['test','試坐','Try it'],['again','再調整','Adjust']])
       $('#'+id+' span').textContent=tr(zh,en);
     for(const [id,zh,en] of [['options','設定','Settings'],['reset','重做','Reset'],['close','關閉','Close'],['orders','訂單','Orders']])
@@ -7230,113 +7465,129 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
     board.innerHTML='<defs><linearGradient id="wood" x2=".18" y2="1"><stop stop-color="#ffe39a"/><stop offset=".56" stop-color="#ffcc72"/><stop offset="1" stop-color="#f4a653"/></linearGradient><pattern id="grain" patternUnits="userSpaceOnUse" width="'+o.w*100+'" height="'+o.h*100+'"><rect width="'+o.w*100+'" height="'+o.h*100+'" fill="url(#wood)"/>'+grain+'</pattern></defs><g id="pieces"></g><g id="trace"></g>';
   }
   const path=P=>'M'+P.map(([x,y])=>x*100+' '+y*100).join(' L');
-  function draw(){
-    $('#pieces').innerHTML=loose.map(p=>'<path d="'+path(p)+'Z" fill="url(#grain)" stroke="'+(p===selected?'#00a688':'#89432a')+'" stroke-linejoin="round" stroke-width="'+(p===selected?10:5)+'"/>').join('');
-    trace(pending);
+  const linked=id=>links.some(pair=>pair.includes(id));
+  const stock=()=>items.filter(q=>!linked(q.id));
+  const active=()=>items.find(p=>p.id===selected);
+  const group=()=>G.group(links,selected);
+  const enabled=()=>phase==='work'&&!modal.open;
+  function frame(){
+    const polys=stock().flatMap(q=>q.raw);
+    if(!polys.length)return;
+    const {x,y,w,h}=W.bounds(polys),r=bench.getBoundingClientRect();
+    const scale=Math.max((w+.12)/r.width,(h+.15)/r.height);
+    const width=r.width*scale,height=r.height*scale;
+    board.setAttribute('viewBox',[(x+(w-width)/2)*100,(y+(h-height)/2)*100,width*100,height*100].join(' '));
+  }
+  function draw(animate=false){
+    if(mode)return;
+    frame();
+    const list=stock();
+    $('#pieces').innerHTML=list.map(q=>{
+      const [x,y]=q.grain||[0,0];
+      const d=path(q.raw.map(([u,v])=>[u-x,v-y]))+'Z';
+      return '<g data-wood="'+q.id+'" transform="translate('+x*100+' '+y*100+')"><path d="'+d+'" transform="translate(0,6)" fill="#b76531" stroke="#482216" stroke-width="4" stroke-linejoin="round"/><path d="'+d+'" fill="url(#grain)" stroke="#ffe099" stroke-linejoin="round" stroke-width="3"/></g>';
+    }).join('');
+    if(animate&&!calm.matches)list.forEach((q,i)=>{
+      if(!q.delta)return;
+      const [x,y]=q.delta.map((n,i)=>(q.grain[i]-n)*100);
+      $('#pieces').children[i].animate([{transform:'translate('+x+'px,'+y+'px)'},{transform:'translate('+q.grain[0]*100+'px,'+q.grain[1]*100+'px)'}],
+        {duration:280,easing:'cubic-bezier(.14,.91,.24,1.25)'});
+    });
+    trace(pending?.line);
   }
   function trace(line){
     const [x,y]=line?.at(-1)||[0,o.h*.32];
     $('#trace').innerHTML=line?'<path d="'+path(line)+'" fill="none" stroke="#813e22" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="'+x*100+'" cy="'+y*100+'" r="8" fill="#ff9232" stroke="white" stroke-width="3"/>':'';
-    tool.hidden=mode||phase!=='work'||!loose.length||(!line&&!!history.length);
+    tool.hidden=mode||phase!=='work'||!stock().length||(!line&&!!history.length);
     if(!tool.hidden){
-      const r=board.getBoundingClientRect();
-      pos(tool,[r.left+x/o.w*r.width,r.top+y/o.h*r.height]);
-      tool.classList.toggle('flip',x>o.w*.72);
+      const p=new DOMPoint(x*100,y*100).matrixTransform(board.getScreenCTM());
+      pos(tool,[p.x,p.y]);tool.classList.toggle('flip',p.x>innerWidth*.76);
       tool.classList.toggle('rest',!down);
     }
   }
-  function prompt(){
-    if(!loose.length)return tr('木料用完了，試坐看看！','Out of wood. Try it!');
-    if(!mode)return pending?tr('從橘點接著鋸到邊緣。','Continue from the dot to an edge.'):
-      history.length?tr('繼續鋸，或選「組裝」接上木料。','Keep sawing or choose Build.'):tr('轉動左邊看造型，從板邊開始鋸。','Turn the sample. Saw from an edge.');
-    return !parts.length?tr('第一片平放，拖到右邊的圓臺。','Drag the first piece to the stand.'):
-      tr('拖到座面想固定的位置。','Drag to a spot on the seat.');
+  function sync(fit=true){
+    const ids=group(),p=active();
+    hit=mode&&p?G.match(items,ids,selected):null;
+    view.update(items,selected,ids,hit,fit);
+    $('#glue').disabled=!hit;$('#detach').disabled=!linked(selected);
+    lift.disabled=$('#yaw').disabled=$('#flip').disabled=!p;
+    if(p)lift.value=p.c[1];
+    $('#undo').disabled=!history.length;
+    $('#test').disabled=!links.length;
+    if(mode){
+      notice(hit?tr('綠點是接合處，按「黏合」固定。','Green marks the joint. Tap Glue.'):
+        !p?tr('拖動任一塊，靠近另一塊木料。','Drag a piece near another.'):
+        linked(selected)?tr('整組可以移動，或選一塊拆開。','Move the group or split a piece.'):
+        tr('拖曳靠近，右邊滑桿調高低。','Drag closer. Use Lift for height.'));
+    }else{
+      notice(!stock().length?tr('木料已黏合，可先拆開。','Split a joint before sawing.'):
+        pending?tr('從橘點接著鋸到邊緣。','Saw from the dot to the edge.'):
+        items.length>1?tr('挑一塊繼續鋸，或選「組裝」。','Saw another piece or choose Build.'):
+        tr('轉動左邊看造型，從板邊開始鋸。','Turn the sample. Saw from an edge.'));
+    }
   }
-  function show(added){
-    selected=null;
-    scene.show(o,parts,mode,added);
-    board.classList.toggle('assembling',mode);
+  function show(animate=false){
+    parts=G.result(items,links,selected);
+    scene.show(o,parts,mode);
+    $('#desk').hidden=table.hidden=!mode;
+    bench.hidden=mode;
     $('#saw').setAttribute('aria-pressed',!mode);
     $('#mount').setAttribute('aria-pressed',mode);
-    $('#direction').hidden=!mode||!parts.length;
-    $('#direction span').textContent=up?tr('向上裝','Up'):tr('向下裝','Down');
-    $('#test').disabled=!parts.length;
-    $('#undo').disabled=!history.length;
-    draw();notice(prompt());
+    tool.hidden=true;
+    sync();draw(animate);
   }
-  function keep(){history.push({loose,parts,pending,mode,up});}
+  const snapshot=()=>({items,links,pending,mode,selected});
+  function keep(){history.push(snapshot());}
+  function restore(state){({items,links,pending,mode,selected}=state);}
   function start(id){
-    cancel();o=orders[id];player.id=id;save();phase='work';
+    down=null;o=orders[id];player.id=id;save();phase='work';
     $('#result').hidden=true;$('#game').inert=false;
-    loose=[Joinery.stock(o)];parts=[];pending=null;history=[];mode=up=false;
+    items=[G.timber(Joinery.stock(o),0)];links=[];selected=null;
+    pending=null;history=[];mode=false;view.reset();
     translate();layout();show();
   }
-  const enabled=()=>phase==='work'&&!modal.open;
   function cancel(){
-    down=null;selected=null;floating.hidden=true;scene.preview(null);
-    if(o&&enabled())draw();
+    if(down?.before)restore(down.before);
+    down=null;
+    if(o&&enabled()){draw();sync();}
   }
   $('#saw').onclick=()=>{cancel();mode=false;show();};
   $('#mount').onclick=()=>{cancel();mode=true;show();};
-  $('#direction').onclick=()=>{cancel();up=!up;show();};
   $('#reset').onclick=()=>start(o.id);
   $('#undo').onclick=()=>{
     cancel();if(!history.length)return;
-    ({loose,parts,pending,mode,up}=history.pop());show();tone(340);
+    restore(history.pop());show();tone(340);
   };
   function point(e){
-    const r=board.getBoundingClientRect();
-    return [(e.clientX-r.x)*o.w/r.width,(e.clientY-r.y)*o.h/r.height];
+    const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(board.getScreenCTM().inverse());
+    return [p.x/100,p.y/100];
   }
-  function edge(p){
-    let nearest={d:Infinity};
-    for(const poly of loose){
-      const q=W.edge(poly,p);
-      if(q.d<nearest.d)nearest=q;
-    }
-    return nearest.d<=.2?nearest.point:p;
+  function edge(q,p){
+    const near=W.edge(q.raw,p);
+    return near.d<=.18?near.point:p;
   }
-  function cut(line){
+  function cut(q,line){
     if(line.length<2)return draw();
-    line[line.length-1]=edge(line.at(-1));
-    const next=W.saw(loose,line);
+    line[line.length-1]=edge(q,line.at(-1));
+    const next=G.split(items,q,line);
     if(!next){draw();return notice(tr('鋸線交叉了，再試一次。','The cut crossed itself. Try again.'));}
     keep();
-    pending=next.length===loose.length?W.simplify(line):null;
-    if(pending){
-      // When a stroke begins in the middle and reaches an edge, let the
-      // player extend it in the other direction from its interior end.
-      const onEdge=p=>loose.some(poly=>W.edge(poly,p).d<.001);
-      if(!onEdge(pending[0])&&onEdge(pending.at(-1)))pending=pending.slice().reverse();
-    }
-    loose=next;show();tone(...(pending?[185]:[248,370]));
-  }
-  function float(p){
-    const b=W.bounds(p),s=Math.min(5.5/b.w,5.5/b.h);
-    floating.style.width=b.w*s+'rem';floating.style.height=b.h*s+'rem';
-    floating.innerHTML='<svg viewBox="'+[b.x*100,b.y*100,b.w*100,b.h*100].join(' ')+'"><path d="'+path(p)+'Z" fill="#ffd473" stroke="#964a29" stroke-width="5" stroke-linejoin="round"/></svg>';
-    floating.hidden=false;
-  }
-  function candidate(raw,e){
-    const hit=scene.target(e.clientX,e.clientY);
-    return hit?join(raw,parts.length?(up?'back':'leg'):'seat',...hit):null;
-  }
-  function mount(p){
-    keep();parts=parts.concat(p);loose=loose.filter(q=>q!==p.raw);
-    pending=null;show(parts.length-1);tone(294,440);
+    if(next===items){
+      const L=W.simplify(line);
+      if(W.edge(q.raw,L[0]).d>.001&&W.edge(q.raw,L.at(-1)).d<.001)L.reverse();
+      pending={id:q.id,line:L};
+    }else{pending=null;items=next;selected=null;}
+    show(!pending);tone(...(pending?[185]:[248,370]));
   }
   bench.onpointerdown=e=>{
-    if(!enabled()||down||e.button!==0||!loose.length)return;
-    const p=point(e);
-    if(mode){
-      const raw=loose.find(q=>W.inside(q,p));
-      if(!raw)return;
-      selected=raw;down={raw};draw();float(raw);pos(floating,[e.clientX,e.clientY]);
-    }else{
-      const line=pending&&W.distance(p,pending.at(-1))<.35?pending.slice():[edge(p)];
-      down={line};trace(line);
-    }
-    Object.assign(down,{id:e.pointerId,x:e.clientX,y:e.clientY});
+    if(!enabled()||down||e.button!==0||mode)return;
+    const p=point(e),list=stock();
+    const resume=pending&&W.distance(p,pending.line.at(-1))<.25;
+    const q=resume?list.find(a=>a.id===pending.id):list.find(a=>W.inside(a.raw,p))||
+      list.filter(a=>W.edge(a.raw,p).d<.21).sort((a,b)=>W.edge(a.raw,p).d-W.edge(b.raw,p).d)[0];
+    if(!q)return;
+    const line=resume?pending.line.slice():[edge(q,p)];
+    down={id:e.pointerId,line,q};trace(line);
     bench.setPointerCapture(e.pointerId);
   };
   stage.onpointerdown=e=>{
@@ -7345,17 +7596,25 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
     down={id:e.pointerId,rotate:true,left:e.clientX<r.x+r.width/2,x:e.clientX,y:e.clientY};
     stage.setPointerCapture(e.pointerId);
   };
+  table.onpointerdown=e=>{
+    if(!enabled()||down||e.button!==0)return;
+    selected=view.pick(e.clientX,e.clientY)??null;
+    down={id:e.pointerId,before:snapshot(),x:e.clientX,y:e.clientY,orbit:!active()};
+    table.setPointerCapture(e.pointerId);sync(false);
+  };
   function move(e){
     if(down?.id!==e.pointerId)return;
     const d=down,dx=e.clientX-d.x,dy=e.clientY-d.y;
-    if(d.rotate){
-      if(Math.abs(dx)+Math.abs(dy)>2)d.moved=true;
-      scene.rotate(d.left,dx*6/stage.clientWidth,dy*3.6/stage.clientHeight);
+    if(d.rotate||d.orbit){
+      if(d.orbit)view.orbit(dx,dy);
+      else scene.rotate(d.left,dx*6/stage.clientWidth,dy*3.6/stage.clientHeight);
       d.x=e.clientX;d.y=e.clientY;
-    }else if(d.raw){
-      pos(floating,[e.clientX,e.clientY]);
-      const p=candidate(d.raw,e);
-      floating.classList.toggle('snapping',!!p);scene.preview(p);
+    }else if(d.before){
+      if(!d.moved&&Math.hypot(dx,dy)<3)return;
+      d.moved=true;
+      const r=table.getBoundingClientRect();
+      const x=Math.min(r.right,Math.max(r.left,e.clientX)),y=Math.min(r.bottom,Math.max(r.top,e.clientY));
+      items=G.move(d.before.items,group(),view.drag(x-d.x,y-d.y));sync(false);
     }else{
       const p=point(e);
       if(W.distance(p,d.line.at(-1))<.025)return;
@@ -7365,21 +7624,44 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
   }
   function end(e){
     if(down?.id!==e.pointerId)return;
-    move(e);const d=down;down=null;floating.hidden=true;scene.preview(null);
-    if(d.line)return cut(d.line);
-    if(d.rotate&&(d.moved||d.left||!selected))return;
-    const p=candidate(d.raw||selected,e);
-    if(p)mount(p);
-    else notice(tr('點右邊決定位置，或重新拖曳。','Tap on the right or drag again.'));
+    move(e);const d=down;down=null;
+    if(d.line)return cut(d.q,d.line);
+    if(d.before){
+      if(d.moved)history.push(d.before);
+      show();
+    }
   }
-  for(const el of [bench,stage]){
+  for(const el of [bench,stage,table]){
     el.onpointermove=move;el.onpointerup=end;
     el.onlostpointercapture=el.onpointercancel=e=>{if(down?.id===e.pointerId)cancel();};
   }
+  for(const id of ['yaw','flip'])$('#'+id).onclick=()=>{
+    if(!active()||down)return;
+    keep();items=G.turn(items,group(),selected,id==='yaw'?'y':'x');show();tone(320);
+  };
+  let lifted=false;
+  lift.oninput=()=>{
+    if(!active()||down)return;
+    if(!lifted){keep();lifted=true;}
+    items=G.move(items,group(),[0,Number(lift.value)-active().c[1],0]);sync(false);
+  };
+  lift.onchange=()=>{lifted=false;show();};
+  $('#glue').onclick=()=>{
+    if(!hit||down)return;
+    keep();({items,links}=G.connect(items,links,hit));pending=null;
+    show();tone(330,490,660);chips(view.project(active().c));
+    if(!hit)notice(tr('黏好了！拖空白處，轉動工作台。','Glued! Drag empty space to orbit.'));
+  };
+  $('#detach').onclick=()=>{
+    if(!linked(selected)||down)return;
+    keep();links=links.filter(e=>!e.includes(selected));
+    items=G.move(items,new Set([selected]),[.44,.48,.22]);
+    show();tone(392,220);
+  };
   addEventListener('resize',()=>{if(enabled())cancel();});
   $('#test').onclick=()=>{
     if(!enabled()||!parts.length)return;
-    cancel();phase='trial';tool.hidden=true;$('#game').inert=true;
+    cancel();show();phase='trial';tool.hidden=true;$('#game').inert=true;
     const v=inspect(o,parts);
     scene.sit(v,()=>{
       phase='result';$('#result').hidden=false;
@@ -7427,7 +7709,7 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
         ()=>{player[k]=!player[k];save();audio();settings();});
     }
     const p=document.createElement('p');
-    p.textContent=tr('拖動左邊的樣品看底部。從木板邊鋸到另一邊，彎彎的切口也會留下來。選組裝，把第一片拖上圓臺，再把其他木料拖到你想固定的位置。轉動右邊的成品能看背面。','Turn the sample to see underneath. Saw from edge to edge. Pick Build and drag your first piece to the stand. Attach the others where you like. Drag your creation to see the back.');
+    p.textContent=tr('從木料邊緣鋸穿，兩塊會分開。組裝時拖曳木料，滑右邊調高低。平轉與翻立每次轉 90°。綠點出現時按黏合。點一塊再按拆開可解除它的接合。拖動空白處轉動工作台，右上展示已相黏的作品。','Saw across a board. Drag any piece, change its height or turn it by 90°. Glue when the dots meet. Split releases the selected piece. Drag empty space to orbit. The top right shows a joined assembly.');
     $('article').append(p);
   };
   $('#close').onclick=()=>modal.close();
