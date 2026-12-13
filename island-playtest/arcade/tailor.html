@@ -583,6 +583,13 @@ dialog::backdrop{background:#15465380;backdrop-filter:blur(3px)}
  header{top:2%}footer{bottom:2%}
 }
 @media(max-height:360px){#status{font-size:.9rem}}
+#list.orders strong{grid-column:1/-1;margin-top:.2rem;text-align:center}
+#list.orders small{width:100%;color:#fffbd5}
+#hint[aria-pressed=true]{outline:.14rem solid #a34814}
+#reaction.review{font-size:.94rem;text-align:center;rotate:3deg;padding:.36rem .6rem .5rem;top:-2%;right:0}
+.review div{display:flex;justify-content:center;gap:.05rem}
+.review .uk-ic{width:1.12rem;height:1.12rem}
+#cloth:active .rack{opacity:.25}
 </style>
 <script>/*!
 Copyright (c) 2025, LY Corporation, with Reserved Font Name "LINE Seed TW"
@@ -6766,10 +6773,116 @@ window.islandMusic=ac=>{
     ['雛菊','Daisy',3,-173,160],['蘑菇','Mushroom',5,176,164],
     ['盆松','Pine',7,-161,99],['果樹','Fruit tree',9,164,100]
   ];
-  const shop={orders,decor,eq,clean,bounds,append,matches,unfold};
+  const shop={orders,decor,eq,clean,bounds,append,matches,unfold,touches};
   if(typeof module==='object')module.exports=shop;
   else root.Tailor=shop;
 })(globalThis);
+</script>
+<script>// Pattern space is shared by the order card, matching, assembly and fitting.
+// Each polygon is already positioned at its seam in the finished garment.
+((T)=>{
+  const {orders,bounds,touches}=T;
+  const start=orders.length;
+  const coral='#f15565',sky='#3281ed',gold='#ffb21d',mint='#0eb499',plum='#9653dc';
+  function part(zh,en,color,goal){
+    const {l,t,w,h,size}=bounds(goal);
+    return {names:[zh,en],color,goal,size,x:l+w/2,y:t+h/2};
+  }
+  const top=(c)=>part('衣身','Body',c,[[-47,-58],[-19,-61],[0,-44],[19,-61],[47,-58],[54,54],[-54,54]]);
+  function arm(side,c,long=false){
+    const shape=long?[[43,-58],[68,-50],[107,23],[76,42],[45,-2]]:
+      [[42,-58],[69,-48],[101,-12],[72,12],[44,-4]];
+    const sleeve=part(side<0?'左袖':'右袖',side<0?'Left sleeve':'Right sleeve',c,shape.map(([x,y])=>[side*x,y]));
+    sleeve.side=side;
+    return sleeve;
+  }
+  const bow=part('蝴蝶結','Bow',gold,[[-39,-53],[0,-38],[39,-53],[39,-12],[0,-26],[-39,-12]]);
+  const pocket=part('口袋','Pocket',coral,[[-2,1],[39,1],[39,29],[19,41],[-2,29]]);
+  const heart=part('愛心','Heart',coral,[[0,-7],[12,-20],[26,-8],[26,5],[0,30],[-26,5],[-26,-8],[-12,-20]]);
+  const skirt=part('裙襬','Skirt',plum,[[-41,-1],[41,-1],[83,66],[43,78],[0,67],[-43,78],[-83,66]]);
+  const bib=part('背心','Vest',coral,[[-44,-70],[-16,-70],[0,-50],[16,-70],[44,-70],[42,4],[-42,4]]);
+  function add(zh,en,animal,suit,threshold,parts){
+    const {size,l,t,w,h}=bounds(parts.flatMap(p=>p.goal));
+    orders.push({names:[zh,en],animal,suit,parts,threshold,size,x:l+w/2,y:t+h/2});
+  }
+  add('徒手菱形','Gem','shibab',12,68,[part('菱形','Diamond',sky,[[0,-65],[65,0],[0,65],[-65,0]])]);
+  add('愛心胸章','Heart','monkeyb',14,72,[heart]);
+  add('海風短袖','Tee','chickenb',8,73,[top(sky),arm(-1,gold),arm(1,gold)]);
+  add('舞會洋裝','Dress','shibab',9,76,[bib,skirt,bow]);
+  add('果園工作服','Overalls','capybarab',13,79,[top(mint),arm(-1,sky,true),arm(1,sky,true),pocket]);
+  add('魔術師禮服','Gala','chickenb',14,82,[top(plum),arm(-1,mint,true),arm(1,mint,true),bow,heart]);
+
+  const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  // Remove hand tremor at screen scale, keeping corners and visible asymmetry.
+  function simplify(points){
+    const a=points[0],b=points.at(-1),dx=b[0]-a[0],dy=b[1]-a[1];
+    let max=2.2,k=0;
+    for(let i=1;i<points.length-1;i++){
+      const [x,y]=points[i];
+      const u=Math.max(0,Math.min(1,((x-a[0])*dx+(y-a[1])*dy)/(dx*dx+dy*dy||1)));
+      const d=Math.hypot(x-a[0]-u*dx,y-a[1]-u*dy);
+      if(d>max){max=d;k=i;}
+    }
+    return k?simplify(points.slice(0,k+1)).slice(0,-1).concat(simplify(points.slice(k))):[a,b];
+  }
+  function cut(points){
+    if(points.length<3)return null;
+    const raw=points.slice();
+    // Snap an overshoot near the seam and close the final edge on release.
+    while(raw.length>2&&dist(raw[0],raw.at(-1))<13)raw.pop();
+    let shape=simplify(raw);
+    const n=shape.length;
+    if(n<3||n>128)return null;
+    let area=0;
+    for(let i=0;i<n;i++){
+      const a=shape[i],b=shape[(i+1)%n];
+      area+=a[0]*b[1]-b[0]*a[1];
+      for(let j=i+2;j<n;j++){
+        if(!i&&j===n-1)continue;
+        if(touches(a,b,shape[j],shape[(j+1)%n]))return null;
+      }
+    }
+    if(Math.abs(area)<1800||bounds(shape).size<50)return null;
+    return shape;
+  }
+  function project(shape,x,y,size){
+    const box=bounds(shape);
+    return shape.map(([u,v])=>[x+(u-box.l-box.w/2)*size/box.size,y+(v-box.t-box.h/2)*size/box.size]);
+  }
+  // Scanline intersection-over-union. Translation and uniform scale are free.
+  // Never rotate, mirror or replace the submitted silhouette.
+  function mask(shape){
+    const grid=96,poly=project(shape,48,48,96),bits=new Uint8Array(grid*grid);
+    for(let y=0;y<grid;y++){
+      const row=[],v=y+.5;
+      for(let i=0;i<poly.length;i++){
+        const [x1,y1]=poly[i],[x2,y2]=poly[(i+1)%poly.length];
+        if((y1>v)!==(y2>v))row.push(x1+(x2-x1)*(v-y1)/(y2-y1));
+      }
+      row.sort((a,b)=>a-b);
+      for(let i=1;i<row.length;i+=2){
+        const left=Math.ceil(row[i-1]-.5),right=Math.ceil(row[i]-.5);
+        bits.fill(1,y*grid+left,y*grid+right);
+      }
+    }
+    return bits;
+  }
+  function match(shape,goal){
+    const a=mask(shape),b=mask(goal);
+    let overlap=0,total=0;
+    for(let i=0;i<a.length;i++){overlap+=a[i]&b[i];total+=a[i]|b[i];}
+    return total?Math.round(100*overlap/total):0;
+  }
+  function rate(order,pieces){
+    const scores=order.parts.map((p,i)=>match(pieces[i],p.goal));
+    const low=Math.min(...scores),worst=scores.indexOf(low);
+    const score=Math.round(.7*scores.reduce((a,b)=>a+b,0)/scores.length+.3*low);
+    const ok=score>=order.threshold;
+    const stars=ok?(score>=90?5:score>=81?4:3):score<55?1:2;
+    return {score,ok,stars,worst,scores};
+  }
+  T.free={start,cut,project,match,rate};
+})(typeof module==='object'?require('./rules.js'):Tailor);
 </script>
 <script>// The awning and the player's cutout use the same units as the island studio.
 ((A,T)=>{
@@ -6888,18 +7001,61 @@ window.islandMusic=ac=>{
       }
       b.end();
     }
+    // One extruded patch per actual cut. Keep the same meshes through the
+    // assembly and the fitting, including every crooked hem and cuff.
+    function animatePieces(elapsed,k0,f){
+      const {order}=state,{group}=fit;
+      const wear=actor.model.joints.body;
+      const multi=order.parts.length>1;
+      group.children.forEach((mesh,i)=>{
+        const p=order.parts[i],s=1/order.size;
+        const u=reduced.matches?1:smooth(280*i,280*i+490,elapsed);
+        const side=p.x<order.x?-1:1;
+        mesh.visible=u>0;
+        let px=(p.x-order.x)*s,py=(order.y-p.y)*s;
+        let twist=side*(1-u)*.52;
+        // Pivot the actual sleeve at the inner seam when the customer cheers.
+        if(p.side&&fit.ok&&k0>=.86){
+          const ox=(p.side*44-order.x)*s,oy=(order.y+32)*s;
+          const angle=p.side*(1.24+(reduced.matches?0:.11*sin(16*f)));
+          const x=px-ox,y=py-oy;
+          px=ox+x*cos(angle)-y*sin(angle);py=oy+y*cos(angle)+x*sin(angle);
+          twist+=angle;
+        }
+        mesh.position.set(px+side*.45*(1-u),py+.25*(1-u),i*.027+.15*sin(PI*u));
+        mesh.rotation.z=twist;
+        mesh.scale.set(p.size*s,p.size*s,.31);
+        if(u>=1&&i>=fit.sewn){
+          fit.sewn=i+1;
+          if(!reduced.matches)fit.snip();
+        }
+      });
+      if(k0<.86){
+        group.position.set(dx,48+sin(PI*k0)*100,dz+25);
+        group.rotation.y=reduced.matches?0:.22*sin(PI*Math.min(1,elapsed/fit.wait));
+        group.rotation.x=-angle+.52*k0;
+        group.scale.setScalar((multi?224:164)*(1-.45*k0));
+      }else if(group.parent!==wear){
+        wear.add(group);
+        group.rotation.set(PI/2-.24,0,0);
+        group.position.set(0,-1.125,.83);
+        group.scale.setScalar(multi?2.12:.92);
+      }
+    }
     function draw(ms){
       const t=reduced.matches?0:ms/1000;
       const {order,editing}=state;
-      const f=fit?Math.min(1,fit.elapsed/fit.duration):0;
-      const success=fit?.ok;
+      const assembling=fit?.group&&fit.elapsed<fit.wait;
+      const f=fit?Math.min(1,Math.max(0,fit.elapsed-fit.wait)/fit.duration):0;
+      const success=fit?.ok&&!assembling;
+      const stunned=fit?.group&&!fit.ok&&f>.21;
       const entering=fit?smooth(.02,.28,f):0;
       const departing=success?smooth(.7,1,f):0;
-      const shake=!success&&f&&!reduced.matches?sin(f*PI*14)*sin(f*PI)*.13:0;
-      const k0=reduced.matches&&fit?1:entering;
+      const shake=stunned?(reduced.matches?-.1:-.16*smooth(.21,.34,f)) : !success&&f&&!reduced.matches?sin(f*PI*14)*sin(f*PI)*.13:0;
+      const k0=reduced.matches&&fit&&!assembling?1:entering;
       const leap=reduced.matches?0:sin(k0*PI)*66;
       const cheer=success&&!reduced.matches?Math.max(0,Math.sin((f-.3)*PI*7))*16:0;
-      const x=(sx-49)*(1-k0)+dx*k0+(reduced.matches?0:departing*440);
+      const x=(sx-49)*(1-k0)+(dx-(fit?.group?18:0))*k0+(reduced.matches?0:departing*440);
       const z=(sz+212/pitch)*(1-k0)+(dz+72)*k0;
       actor.root.visible=!editing;
       actor.root.rotation.x=-angle+.13;
@@ -6908,12 +7064,13 @@ window.islandMusic=ac=>{
       actor.root.scale.setScalar(39+33*k0);
       actor.pose(order.animal,success?25+Math.min(8,f*11):t*3%8,false,
         fit?[-1,-1,order.suit]:null,t,false,departing*.94,{
-          mode:fit?(success?'happy':'ouch'):'idle',stride:departing?sin(24*t):0,
+          mode:!fit||assembling?'idle':success?'happy':stunned?'boom':'ouch',stride:departing?sin(24*t):0,
           reduced:reduced.matches,air:leap/66,cheerTime:success?f:0});
       effects.begin();
-      if(fit){
+      if(fit?.group)animatePieces(fit.elapsed,k0,f);
+      if(fit&&!assembling){
         effects.shadow(x,15,z,74,51);
-        if(success)for(let j=0;j<18;j++){
+        if(success&&(!fit.group||k0>=.86))for(let j=0;j<18;j++){
           const a=j*2.4,r=84+f*118;
           effects.put('orb',[0xe94057,0xffbd18,0x0ba997][j%3],dx+cos(a)*r,24+sin(PI*f)*(95+j*4),dz+sin(a)*r,4,5,4);
         }
@@ -6939,8 +7096,16 @@ window.islandMusic=ac=>{
       if(!state||document.hidden)return;
       if(fit){
         fit.elapsed+=Math.min(120,Math.max(0,ms-fit.last));fit.last=ms;
-        if(fit.elapsed>=fit.duration){
-          const finish=fit.done;fit=null;A.tailor.dispose(patch);patch=null;
+        if(fit.reveal&&fit.elapsed>=fit.wait+(reduced.matches?0:fit.duration*.26)){
+          fit.reveal();fit.reveal=null;
+        }
+        if(fit.elapsed>=fit.wait+fit.duration){
+          const finish=fit.done;
+          if(fit.group){
+            fit.group.removeFromParent();
+            for(const part of [...fit.group.children])A.tailor.dispose(part);
+          }else{A.tailor.dispose(patch);patch=null;}
+          fit=null;
           finish();return;
         }
       }
@@ -6951,9 +7116,17 @@ window.islandMusic=ac=>{
     requestAnimationFrame(frame);
     return {
       show(next){state=next;build();draw(performance.now());},
+      stitch(pieces,ok,reveal,done,snip){
+        const now=performance.now(),group=new T.Group();
+        pieces.forEach((shape,i)=>group.add(A.tailor.patch(shape,parseInt(state.order.parts[i].color.slice(1),16))));
+        world.scene.add(group);
+        fit={group,ok,reveal,done,snip,sewn:0,last:now,elapsed:0,
+          wait:reduced.matches?500:860+(pieces.length-1)*280,duration:reduced.matches?2750:4100};
+        build();draw(now);
+      },
       tryOn(shape,ok,done){
         const now=performance.now();
-        fit={ok,done,last:now,elapsed:0,duration:reduced.matches?1150:ok?2850:2150};
+        fit={ok,done,wait:0,last:now,elapsed:0,duration:reduced.matches?1150:ok?2850:2150};
         patch=A.tailor.patch(shape,state.color);world.scene.add(patch);
         build();draw(now);
       }
@@ -7058,10 +7231,10 @@ window.islandFinish=function({direct,auto,next,result,status,en,delay}){
 <script>(()=>{
   'use strict';
   const $=s=>document.querySelector(s);
-  const {orders,decor,eq,append,bounds,colors}=Tailor;
+  const {orders,decor,eq,append,bounds,colors,free}=Tailor;
   const shop=$('#shop'),desk=$('#desk'),cloth=$('#cloth'),modal=$('dialog');
   const key='island.tailor.v1';
-  const state={id:0,money:0,done:[],cloth:0,sound:true,en:!navigator.language.startsWith('zh'),
+  const state={reviews:{},id:0,money:0,done:[],cloth:0,sound:true,en:!navigator.language.startsWith('zh'),
     items:decor.map(([, ,cost,x,y])=>cost?null:[x,y])};
   const fits=(p,i)=>Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&Math.abs(p[0])<=181&&
     p[1]>=98&&p[1]<=235&&(p[0]<=-121||p[0]>=143||p[1]<=118&&p[0]<=-95)&&
@@ -7075,6 +7248,11 @@ window.islandFinish=function({direct,auto,next,result,status,en,delay}){
       if(Number.isSafeInteger(d.money)&&d.money>=0)state.money=d.money;
       if(Array.isArray(d.done))state.done=orders.map((_,i)=>i).filter(i=>d.done.includes(i));
       for(const k of ['en','sound'])if(typeof d[k]==='boolean')state[k]=d[k];
+      orders.forEach((o,i)=>{
+        const r=d.reviews?.[i];
+        if(o.parts&&r&&Number.isInteger(r.score)&&r.score>=0&&r.score<=100&&Number.isInteger(r.stars)&&r.stars>=1&&r.stars<=5&&Number.isInteger(r.worst)&&o.parts[r.worst])
+          state.reviews[i]={score:r.score,stars:r.stars,worst:r.worst};
+      });
       if(Array.isArray(d.items)){
         const original=state.items;
         state.items=decor.map(()=>null);
@@ -7093,7 +7271,11 @@ window.islandFinish=function({direct,auto,next,result,status,en,delay}){
   const shades=['#ed5570','#226ac6','#1b9884','#794ec4','#ee674c'];
   const fabrics=['#ffb0aa','#81d2ee','#92e0bf','#d6b3ff','#ffce75'];
   let path=[],editing=false,busy=false,outline=false,drag,carry,audio;
-  let order=orders[state.id];
+  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+  const skip=['#free','#heart','#sew','#dress','#overall','#gala'].indexOf(location.hash);
+  if(skip>=0)state.id=free.start+skip;
+  else if(!state.id&&state.done.length===free.start)state.id=free.start;
+  let order=orders[state.id],pieces=[];
   const income=()=>3+Math.floor((state.items.filter(Boolean).length-2)/2);
   const notice=text=>$('#status').textContent=text;
   function bell(...notes){
@@ -7122,9 +7304,20 @@ window.islandFinish=function({direct,auto,next,result,status,en,delay}){
   $('#orders').onclick=()=>{
     const list=panel(tr('客人的衣樣','Patterns'));list.className='orders';
     orders.forEach((o,i)=>{
+      if(i===free.start||i===free.start+2){
+        const label=document.createElement('strong');
+        label.textContent=i===free.start?tr('徒手剪裁','Freehand'):tr('多片成衣','Sew an outfit');
+        list.append(label);
+      }
       const b=button(list,o.names[+state.en],()=>{modal.close();state.id=i;editing=false;reset();},'order'+i);
-      b.insertAdjacentHTML('afterbegin','<svg viewBox="-5 -5 110 110" aria-hidden="true">'+sample(o,shades[i%5])+'</svg>');
+      b.insertAdjacentHTML('afterbegin','<svg viewBox="-5 -5 110 110" aria-hidden="true">'+(o.parts?outfit(o):sample(o,shades[i%5]))+'</svg>');
       if(state.done.includes(i))b.insertAdjacentHTML('afterbegin','<i class="uk-ic uk-ic-check"></i>');
+      const review=state.reviews[i];
+      if(review){
+        const report=document.createElement('small');
+        report.textContent=(review.stars<3?tr('負評','Poor'):tr('好評','Good'))+' · '+review.score+'%';
+        b.append(report);
+      }
       if(i===state.id)b.className='gold';
     });
   };
@@ -7146,6 +7339,121 @@ window.islandFinish=function({direct,auto,next,result,status,en,delay}){
     const shape=pattern.goal.map(([x,y])=>[50+86*(x-l-w/2)/size,50+86*(y-t-h/2)/size]);
     return '<polygon points="'+pts(shape)+'" fill="'+color+'" stroke="#963e51" stroke-width="2" stroke-linejoin="round"/>'+
       '<polygon points="'+pts(shape)+'" transform="translate(7 7) scale(.86)" fill="none" stroke="white" stroke-width="2.5" stroke-dasharray="5 4"/>';
+  }
+  function outfit(o,completed=[]){
+    return o.parts.map((part,i)=>{
+      const {x,y,size}=part,k=90/o.size;
+      const points=free.project(completed[i]||part.goal,50+k*(x-o.x),50+k*(y-o.y),k*size);
+      return '<polygon stroke-linejoin="round" points="'+pts(points)+'" fill="'+part.color+'" stroke="#fff4cd" stroke-width="2"/>';
+    }).join('');
+  }
+  function drawFree(){
+    const n=pieces.length,part=order.parts[n];
+    const board=$('#fabric');
+    const swatch=part.color;
+    const guide=free.project(part.goal,180,174,194);
+    const bar=order.parts.map((item,i)=>{
+      const x=211+(i-(order.parts.length-1)*.5)*52;
+      const shape=free.project(pieces[i]||item.goal,x,28,28);
+      return '<circle cx="'+x+'" cy="28" r="21" stroke-width="4" fill="'+(i<=n?'#fffaf0':'#ffffff88')+
+        '" stroke="'+(i===n?'#f48c13':i<n?'#098776':'#ffffff77')+'"/>'+
+        '<polygon points="'+pts(shape)+'" fill="'+(i<=n?item.color:'#98656f')+'" opacity="'+(i<=n?1:.56)+'"/>';
+    }).join('');
+    board.innerHTML='<defs><pattern id="grain" width="19" height="19" patternUnits="userSpaceOnUse">'+
+      '<path d="M0 0H19M0 0V19" stroke="#fff" stroke-width="5" opacity=".18"/></pattern></defs>'+
+      '<rect x="2" y="2" width="356" height="326" rx="20" fill="#fff0ce"/>'+
+      '<rect x="2" y="2" width="356" height="326" rx="20" fill="'+swatch+'" opacity=".48"/>'+
+      '<rect x="2" y="2" width="356" height="326" rx="20" fill="url(#grain)"/>'+
+      '<rect x="11" y="11" width="338" height="308" rx="15" fill="none" stroke="white" stroke-width="3" stroke-dasharray="7 6"/>'+
+      (order.parts.length>1?'<g class="rack"><rect x="13" y="4" width="57" height="48" rx="15" fill="#fff9e8"/>'+
+        '<g transform="translate(14 1) scale(.55)">'+outfit(order)+'</g>'+bar+'</g>':'')+
+      (outline?'<polygon points="'+pts(guide)+'" stroke="#773d59" stroke-width="4" stroke-dasharray="7 7" stroke-linejoin="round" fill="#fff4"/>':'')+
+      '<polygon id="inside" fill="'+swatch+'" opacity=".65"/><line id="join" stroke="#fff" stroke-width="4" stroke-dasharray="5 7"/>'+
+      '<polyline id="edge" fill="none" stroke="#703650" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>'+
+      '<polyline id="thread" fill="none" stroke="white" stroke-width="3" stroke-dasharray="7 6"/>';
+    $('#request svg').innerHTML=sample(part,swatch);
+    $('#request b').textContent=part.names[+state.en];
+    $('#undo').disabled=$('#retry').disabled=!n;
+    $('#hint').setAttribute('aria-pressed',String(outline));
+    notice(tr('徒手畫一圈，放手剪下'+part.names[0]+'。','Draw the '+part.names[1].toLowerCase()+'. Release to cut.'));
+  }
+  function traceFree(e){
+    const r=cloth.getBoundingClientRect(),line=drag.line;
+    const points=e.getCoalescedEvents?.()||[];
+    for(const p of [...points,e]){
+      const x=Math.round(Math.max(9,Math.min(351,(p.clientX-r.x)*360/r.width)));
+      const y=Math.round(Math.max(12,Math.min(298,(p.clientY-r.y)*330/r.height)));
+      const a=line.at(-1);
+      if(!a||Math.hypot(a[0]-x,a[1]-y)>=3)line.push([x,y]);
+      if(line.length>800){drag.overflow=true;break;}
+    }
+    const data=pts(line);
+    for(const id of ['inside','edge','thread'])$('#'+id).setAttribute('points',data);
+    const [x,y]=line[0],[u,v]=line.at(-1);
+    for(const [k,value] of Object.entries({x1:x,y1:y,x2:u,y2:v}))$('#join').setAttribute(k,value);
+  }
+  function finishFree(){
+    const shape=!drag.overflow&&free.cut(drag.line);
+    drag=null;
+    if(!shape){
+      drawFree();
+      notice(tr('剪大一點，繞一圈別交叉。','Make one larger loop without crossing.'));
+      return;
+    }
+    pieces.push(shape);
+    outline=false;
+    if(pieces.length<order.parts.length){
+      bell(523,698);
+      drawFree();
+      if(!reduced.matches){
+        const fly=document.createElementNS('http://www.w3.org/2000/svg','polygon');
+        const slot=211+(pieces.length-1-(order.parts.length-1)*.5)*52;
+        fly.setAttribute('points',pts(shape));fly.setAttribute('fill',order.parts[pieces.length-1].color);
+        fly.setAttribute('stroke','#fff8d6');fly.setAttribute('stroke-width','4');
+        $('#fabric').append(fly);
+        const box=bounds(shape),scale=28/box.size;
+        const x=slot-scale*(box.l+box.w/2),y=28-scale*(box.t+box.h/2);
+        const flight=fly.animate([{transform:'none'},{transform:'translate('+x+'px,'+y+'px) scale('+scale+')'}],
+          {duration:340,easing:'ease-out',fill:'forwards'});
+        flight.onfinish=()=>fly.remove();
+      }
+      return;
+    }
+    const review=free.rate(order,pieces);
+    const {score,ok,stars,worst}=review;
+    const name=order.parts[worst].names[+state.en];
+    const amount=income()+order.parts.length-1+(stars===5?2:0);
+    busy=true;lesson.stop();$('main').inert=true;cloth.hidden=true;
+    $('#request svg').innerHTML=outfit(order);
+    $('#request b').textContent=order.names[+state.en];
+    const bubble=$('#reaction');
+    notice(tr(order.parts.length>1?'把布片縫起來…':'來試穿囉！',order.parts.length>1?'Stitching it together…':'Time to try it on!'));
+    const onReveal=()=>{
+      state.reviews[state.id]={score,stars,worst};
+      if(ok){
+        state.money+=amount;
+        if(!state.done.includes(state.id))state.done.push(state.id);
+        $('#orders span').textContent=state.done.length+'/'+orders.length;
+        cash();bell(523,659,784,1046);
+      }else bell(392,294,196);
+      save();
+      bubble.hidden=false;
+      bubble.textContent=ok?tr(stars===5?'量身打造！':'真合身！','Fits me!'):tr(stars===1?'這…能穿嗎？':'咦？歪了！','Wait… what?!');
+      bubble.classList.add('review');
+      const rating=document.createElement('div');
+      rating.setAttribute('aria-label',tr(stars+' 星','Rated '+stars+' of 5'));
+      for(let i=0;i<5;i++)rating.insertAdjacentHTML('beforeend','<i class="uk-ic uk-ic-star'+(i<stars?'':'0')+'"></i>');
+      bubble.append(rating);
+      notice(tr('匹配 '+score+'%　','Fit '+score+'%  ')+(ok?tr('好評 ＋','Earned +')+amount:
+        tr('負評 · '+name+'歪了','Poor fit · '+name)));
+    };
+    view.stitch(pieces,ok,onReveal,()=>{
+      busy=false;$('main').inert=false;bubble.hidden=true;bubble.classList.remove('review');
+      if(ok)state.id=(state.id+1)%orders.length;
+      reset();
+      if(!ok)notice(tr('再試一次，注意'+name+'的輪廓。','Try again. Watch the '+name.toLowerCase()+'.'));
+      if(ok&&state.done.length===orders.length&&state.id===0)notice(tr('衣樣全完成！試試布置店面。','All patterns done! Decorate your shop.'));
+    },()=>bell(440,587));
   }
   function guide(){
     if(!path.length)return tr(order.fold?'從金色摺線出發，剪半邊再回到摺線。':'連起布釘，繞回起點剪下衣樣。',order.fold?'Start and end on the gold fold.':'Join the pins and return to the first.');
@@ -7195,17 +7503,19 @@ window.islandFinish=function({direct,auto,next,result,status,en,delay}){
     document.documentElement.lang=state.en?'en':'zh-Hant';
     document.title=$('h1').textContent=tr('小島裁縫屋','Island Tailor');
     $('#request').hidden=editing;
-    $('#request svg').innerHTML=sample();$('#request b').textContent=order.names[+state.en];
+    $('#request svg').innerHTML=order.parts?outfit(order):sample();$('#request b').textContent=order.names[+state.en];
     $('#orders span').textContent=state.done.length+'/'+orders.length;
     for(const [id,zh,en] of [['orders','衣樣','Patterns'],['settings','設定','Settings'],['retry','重剪','Restart'],['close','關閉','Close']])
       $('#'+id).ariaLabel=tr(zh,en);
     $('#shopButton span').textContent=editing?tr('回去接客','Serve'):tr('布置','Decor');
     $('#shopButton i').className='uk-ic uk-ic-'+(editing?'back':'shop');
-    $('#hint span').textContent=tr('樣板','Guide');$('#undo span').textContent=tr('退一針','Undo');
+    $('#hint span').textContent=tr('樣板','Guide');$('#undo span').textContent=order.parts?tr('退一片','Undo'):tr('退一針','Undo');
+    $('#hint').removeAttribute('aria-pressed');
     for(const id of ['hint','undo','retry','cloth'])$('#'+id).hidden=editing;
     $('#store').hidden=!editing;cash();
     $('#items').replaceChildren();$('#pegs').replaceChildren();
     if(editing)store();
+    else if(order.parts)drawFree();
     else{
       for(const [i,p] of order.pins.entries()){
         const [x,y]=project(p);
@@ -7218,9 +7528,10 @@ window.islandFinish=function({direct,auto,next,result,status,en,delay}){
     show();
   }
   function reset(){
-    lesson.stop();path=[];drag=null;carry=null;order=orders[state.id];
+    lesson.stop();pieces=[];path=[];drag=null;carry=null;order=orders[state.id];
     outline=(!state.id||state.id===4)&&!state.done.includes(state.id);
-    save();render();if(outline)demo();
+    if(state.id===free.start&&!state.done.includes(state.id))outline=true;
+    save();render();if(outline&&!order.parts)demo();
   }
   function fit(result){
     const {shape,ok}=result;
@@ -7260,6 +7571,7 @@ window.islandFinish=function({direct,auto,next,result,status,en,delay}){
     bell(415+path.length*37);paper();notice(guide());
   }
   function trace(e,press=false){
+    if(order.parts){traceFree(e);return;}
     const r=cloth.getBoundingClientRect();
     const x=(e.clientX-r.x)*360/r.width,y=(e.clientY-r.y)*330/r.height;
     let nearest=null,min=press?31:23;
@@ -7272,23 +7584,23 @@ window.islandFinish=function({direct,auto,next,result,status,en,delay}){
   }
   cloth.onpointerdown=e=>{
     if(drag||busy||editing||!e.isPrimary||e.button!==0)return;
-    drag={id:e.pointerId,start:path};cloth.setPointerCapture(e.pointerId);
+    drag={id:e.pointerId,start:path,line:[]};cloth.setPointerCapture(e.pointerId);
     trace(e,true);
   };
   cloth.onpointermove=e=>{if(drag?.id===e.pointerId)trace(e);};
   cloth.onpointerup=e=>{
     if(drag?.id!==e.pointerId)return;
-    trace(e);drag=null;if(!busy)paper();
+    trace(e);if(order.parts){finishFree();return;}drag=null;if(!busy)paper();
   };
   function abort(){
-    if(drag){path=drag.start;drag=null;paper();notice(guide());}
+    if(drag){path=drag.start;drag=null;if(order.parts)drawFree();else{paper();notice(guide());}}
     if(carry){state.items[carry.i]=carry.from;carry=null;render();}
   }
   cloth.onpointercancel=cloth.onlostpointercapture=e=>{if(drag?.id===e.pointerId)abort();};
   for(const type of ['blur','resize','visibilitychange'])window.addEventListener(type,abort,true);
-  $('#undo').onclick=()=>{path=path.slice(0,-1);paper();notice(guide());};
-  $('#retry').onclick=()=>{path=[];paper();notice(guide());};
-  $('#hint').onclick=()=>{outline=!outline;paper();if(outline&&!path.length)demo();};
+  $('#undo').onclick=()=>{if(order.parts){pieces.pop();drawFree();return;}path=path.slice(0,-1);paper();notice(guide());};
+  $('#retry').onclick=()=>{if(order.parts){pieces=[];drawFree();return;}path=[];paper();notice(guide());};
+  $('#hint').onclick=()=>{outline=!outline;if(order.parts){drawFree();return;}paper();if(outline&&!path.length)demo();};
   $('#shopButton').onclick=()=>{editing=!editing;render();};
   function locate(b,i){
     const [x,y]=state.items[i];b.style.left=(x+240)/4.8+'%';b.style.top=(y-13)/2.71+'%';
@@ -7352,6 +7664,8 @@ window.islandFinish=function({direct,auto,next,result,status,en,delay}){
     });
     $('#profit').textContent=tr('每單 '+income()+' 金幣，每添兩件多賺 1 枚。',income()+' coins per order. +1 per pair.');
   }
+  // A second finger cannot change the order while scissors are down.
+  document.addEventListener('click',e=>{if(drag||carry){e.preventDefault();e.stopPropagation();}},true);
   reset();
 })();
 </script>

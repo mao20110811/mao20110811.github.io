@@ -44,22 +44,27 @@ footer{margin-top:35px;font-size:14px;flex-wrap:wrap}footer a{text-decoration:un
 @media(max-width:540px){section{grid-template-columns:1fr;gap:16px}section .game{flex-direction:row}section .cover{width:38%;aspect-ratio:auto;position:relative}section .cover img{position:absolute;inset:0}section .copy{padding:10px 8px 14px 13px}section h2{font-size:20px}section p{font-size:14px;margin:6px 0 12px}strong{font-size:14px;padding:7px 14px}nav{margin-bottom:17px}.hero{margin-bottom:21px}.hero strong{font-size:16px}.hero small{font-size:14px}header p{font-size:14px}footer{gap:0}}
 @media(max-width:350px){h1{font-size:21px}button{padding-inline:10px}section .cover{width:33%}section strong{padding:7px 10px}.bottom{gap:3px}}
 @media(prefers-reduced-motion:reduce){.game,button{transition:none!important;transform:none!important}}
+.tailor-card{display:grid;position:relative}
+.tailor-card img{object-position:50% 66%}
+.sew{position:absolute;top:12px;left:12px;background:#c44139;color:#fff;border:2px solid white;border-radius:28px;padding:8px 12px;box-shadow:0 3px #842c29;font-size:14px}
+@media(max-width:540px){.sew{font-size:13px;padding:8px 9px;left:10px;top:10px}}
 </style>
 </head>
 <body>
 <main>
-<header><div><h1><svg viewBox="0 0 50 50" aria-hidden="true"><g fill="#fffef5"><ellipse cx="25" cy="13" rx="8" ry="12"/><ellipse cx="25" cy="37" rx="8" ry="12"/><ellipse cx="25" cy="13" rx="8" ry="12" transform="rotate(60 25 25)"/><ellipse cx="25" cy="37" rx="8" ry="12" transform="rotate(60 25 25)"/><ellipse cx="25" cy="13" rx="8" ry="12" transform="rotate(-60 25 25)"/><ellipse cx="25" cy="37" rx="8" ry="12" transform="rotate(-60 25 25)"/></g><circle cx="25" cy="25" r="9" fill="#ffba36"/></svg><span lang="zh-Hant">小島試玩室</span><span lang="en">Island Arcade</span></h1><p><span lang="zh-Hant">17 款益智遊戲 · 267 關</span><span lang="en">17 puzzle games · 267 levels</span></p></div><button id="lang"><span lang="zh-Hant">English</span><span lang="en">繁體中文</span></button></header>
+<header><div><h1><svg viewBox="0 0 50 50" aria-hidden="true"><g fill="#fffef5"><ellipse cx="25" cy="13" rx="8" ry="12"/><ellipse cx="25" cy="37" rx="8" ry="12"/><ellipse cx="25" cy="13" rx="8" ry="12" transform="rotate(60 25 25)"/><ellipse cx="25" cy="37" rx="8" ry="12" transform="rotate(60 25 25)"/><ellipse cx="25" cy="13" rx="8" ry="12" transform="rotate(-60 25 25)"/><ellipse cx="25" cy="37" rx="8" ry="12" transform="rotate(-60 25 25)"/></g><circle cx="25" cy="25" r="9" fill="#ffba36"/></svg><span lang="zh-Hant">小島試玩室</span><span lang="en">Island Arcade</span></h1><p><span lang="zh-Hant">17 款益智遊戲 · 273 關</span><span lang="en">17 puzzle games · 273 levels</span></p></div><button id="lang"><span lang="zh-Hant">English</span><span lang="en">繁體中文</span></button></header>
 <nav><button data-key="all" aria-pressed="true"><span lang="zh-Hant">全部</span><span lang="en">All</span></button><button data-key="space" aria-pressed="false"><span lang="zh-Hant">空間與物理</span><span lang="en">Space & physics</span></button><button data-key="clues" aria-pressed="false"><span lang="zh-Hant">觀察與推理</span><span lang="en">Observation</span></button><button data-key="timing" aria-pressed="false"><span lang="zh-Hant">順序與時機</span><span lang="en">Timing</span></button><button data-key="strategy" aria-pressed="false"><span lang="zh-Hant">數量與策略</span><span lang="en">Strategy</span></button></nav>
 <a class="game hero" href="coaster.html" data-group="space">
 <div class="copy"><small><span lang="zh-Hant">新玩法　／　12 關 ＋ 自由搭建</span><span lang="en">New　/　12 levels + Free build</span></small><h2><span lang="zh-Hant">小島飛車</span><span lang="en">Island Coaster</span></h2><p><span lang="zh-Hant">接上彎道和跳台，讓動物飛上浮墊。切換第一人稱，親自坐一趟你搭的雲霄飛車！</span><span lang="en">Build curves and ramps to land on the floating target. Switch to rider view to try your own coaster!</span></p>
 <strong><span lang="zh-Hant">搭軌試車</span><span lang="en">Build & ride</span></strong></div>
 <img src="covers/coaster.png" alt="" width="640" height="360" fetchpriority="high">
 </a>
-<section><a class="game" href="tailor.html" data-group="space">
- <div class="cover"><img loading="lazy" width="390" height="844" src="covers/tailor.png" alt=""></div>
- <div class="copy"><h2><span lang="zh-Hant">小島裁縫屋</span><span lang="en">Island Tailor</span></h2><p><span lang="zh-Hant">照客人想要的形狀剪布，替牠試穿。用收入布置自己的店。</span><span lang="en">Cut a pattern, watch your customer try it on and decorate your shop.</span></p>
- <div class="bottom"><small><span lang="zh-Hant">26 關</span><span lang="en">26 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
+<section><div class="tailor-card" data-group="space"><a class="game" href="tailor.html?v=freecut1">
+ <div class="cover"><img loading="lazy" width="390" height="844" src="covers/tailor-fit.png" alt=""></div>
+ <div class="copy"><h2><span lang="zh-Hant">小島裁縫屋</span><span lang="en">Island Tailor</span></h2><p><span lang="zh-Hant">徒手剪下衣身和袖子，看客人穿上你縫的衣服。剪歪了，牠會怎麼說？</span><span lang="en">Cut each piece by hand. What will your customer say about those crooked sleeves?</span></p>
+ <div class="bottom"><small><span lang="zh-Hant">32 關</span><span lang="en">32 levels</span></small><strong><span lang="zh-Hant">試玩</span><span lang="en">Play</span></strong></div></div>
 </a>
+<a class="sew" href="tailor.html?v=freecut1#sew"><span lang="zh-Hant">直接裁衣</span><span lang="en">Sew now</span></a></div>
 <a class="game" href="buoy.html" data-group="space">
  <div class="cover"><img loading="lazy" width="390" height="844" src="covers/buoy-net.png" alt=""></div>
  <div class="copy"><h2><span lang="zh-Hant">浮標解繩灣</span><span lang="en">Knot Bay</span></h2><p><span lang="zh-Hant">拖動橘色浮標解繩。選關裡的展網挑戰，還要把翻面的網拉平。</span><span lang="en">Drag orange buoys to untangle ropes. Try the net puzzles to unfold every face.</span></p>
