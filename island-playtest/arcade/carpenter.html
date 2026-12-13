@@ -599,18 +599,27 @@ article span i.uk-ic{width:1rem;height:1rem}
 #tool.rest i{animation:none}
 #note{font-size:.88rem}
 #desk{position:absolute;inset:20% 0 0}
-#table{position:absolute;left:3%;width:83%;height:75%;touch-action:none;cursor:grab;box-shadow:0 0 0 .2rem #733e31,0 0 0 .45rem #fed182,0 .22rem 0 .51rem #b06036,0 .32rem 0 .56rem #763d2b}
 #table:active{cursor:grabbing}
-#table svg{width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 0 4px #143f38)}
-#lift{position:absolute;right:0;width:11%;height:75%;background:#fff7e1;display:flex;align-items:center;flex-direction:column;border:.16rem solid white;border-radius:1rem;box-shadow:0 .25rem #20525455;font-size:.86rem;padding:.38rem 0}
-#lift input{height:85%;min-height:0;width:100%;writing-mode:vertical-lr;direction:rtl;accent-color:#00a78a;touch-action:none;cursor:ns-resize}
 #desk nav{position:absolute;bottom:1%;width:100%;gap:.34rem}
 #desk button{font-size:.9rem;padding:.14rem .62rem .28rem;min-height:max(36px,2.37rem)}
-#glue:not(:disabled){outline:.18rem solid #4efd8c}
-#glue i{height:1.1rem;width:1.1rem}
 #board:focus{outline:none}
 #bench{background:#683f2e}
 #work:has(#desk:not([hidden])) #modes{translate:0 -.29rem}
+#table{position:absolute;left:3%;width:94%;height:75%;touch-action:none;cursor:grab;box-shadow:0 0 0 .19rem #874a30,0 0 0 .47rem #ffd078,0 .22rem 0 .54rem #b76435,0 .36rem 0 .58rem #713925}
+#table:before{content:"";position:absolute;inset:-.06rem;box-shadow:inset 0 .14rem .5rem #17292055;border:.08rem solid #60392166;pointer-events:none}
+#table svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 0 4px #00ffba)}
+#table path{fill:none;stroke-linecap:round}
+#table .aura{stroke:#00ed9e;stroke-width:13;opacity:.46}
+#table .strand{stroke:#3bffb6;stroke-width:6}
+#table .current{stroke:#ffffeb;stroke-width:3.2;stroke-dasharray:7 9;animation:flow .55s linear infinite}
+#table circle{stroke:white;stroke-width:2.2;fill:#29eda8}
+#table .landing{fill:#11b689;stroke:#aeffcb}
+#table .core{fill:#fff5a5;stroke-width:1}
+#table #bond{position:absolute;translate:-50% -50%;width:46px;height:46px;background:transparent;box-shadow:none;border:0;padding:0;pointer-events:none}
+#desk nav{gap:.68rem}
+#desk nav button{min-width:5.1rem;min-height:max(40px,2.42rem)}
+@keyframes flow{to{stroke-dashoffset:-32}}
+@media(prefers-reduced-motion:reduce){#table .current{animation:none}}
 </style>
 <script>/*!
 The MIT License
@@ -6969,7 +6978,7 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
   }
   const point=(p,[x,y],t=0)=>add(add(add(p.c,mul(p.u,x)),mul(p.v,y)),mul(p.n,t));
   const corners=p=>p.poly.flatMap(q=>[point(p,q,-.16),point(p,q,.16)]);
-  const extent=p=>p.u.map((v,i)=>abs(v)*p.w/2+abs(p.v[i])*p.h/2+abs(p.n[i])*.16);
+  const extent=p=>p.source?extent(p.source):p.u.map((v,i)=>abs(v)*p.w/2+abs(p.v[i])*p.h/2+abs(p.n[i])*.16);
   function bounds(items){
     const lo=[Infinity,Infinity,Infinity],hi=lo.map(x=>-x);
     for(const p of items)extent(p).forEach((e,i)=>{
@@ -7011,6 +7020,33 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
     }
     return best;
   }
+  function ground(items,ids){
+    const floor=bounds(items.filter(p=>ids.has(p.id))).lo[1];
+    return move(items,ids,[0,-.16-floor,0]);
+  }
+  // The footprint on the bench controls the contact. Keep a side seam
+  // near the rim. Further in, try lowering the entire body onto the other
+  // surface. Verify the cut outline again before offering the joint.
+  function dock(items,ids,active){
+    const side=match(items,ids,active);
+    if(side&&side.score<.095)return side;
+    let best;
+    const fixed=items.filter(q=>!ids.has(q.id));
+    for(const a of items)if(ids.has(a.id))for(const b of fixed){
+      const ea=extent(a),eb=extent(b);
+      const depth=i=>ea[i]+eb[i]-abs(a.c[i]-b.c[i]);
+      if(min(depth(0),depth(2))<.10)continue;
+      const dy=b.c[1]+eb[1]-(a.c[1]-ea[1]);
+      if(dy<.001||best&&dy<best.delta[1]-.001)continue;
+      const d=[0,dy,0],raised={...a,c:add(a.c,d)};
+      const snap=match([raised,b],ids,active);
+      if(!snap||hypot(...snap.delta)>.09)continue;
+      const score=hypot(a.c[0]-b.c[0],a.c[2]-b.c[2])+(a.id===active?0:.4);
+      if(!best||dy>best.delta[1]+.001||score<best.score)
+        best={...snap,score,from:sub(snap.from,d),delta:add(snap.delta,d)};
+    }
+    return best||side;
+  }
   function connect(items,links,hit){
     const ids=group(links,hit.a);
     if(ids.has(hit.b))throw Error('Already joined');
@@ -7027,7 +7063,7 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
     const origin=add(top.c,[0,-.16,0]);
     return [top,...body.filter(q=>q!==top)].map(p=>{
       const c=sub(p.c,origin),half=extent(p);
-      const shape={...p,c},pts=corners(shape);
+      const shape={...p,c,source:p},pts=corners(shape);
       if(p===top){
         let poly=p.n[1]?p.poly.map(q=>{const [x,,z]=point(shape,q);return [x,z];}):
           [[-half[0],-half[2]],[half[0],-half[2]],[half[0],half[2]],[-half[0],half[2]]];
@@ -7041,7 +7077,7 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
         w:half[0]*2,h:leg?half[1]-c[1]:c[1]+half[1]-.32,skew:0};
     });
   }
-  const api={add,sub,mul,center,timber,split,group,move,turn,match,connect,point,bounds,extent,result};
+  const api={add,sub,mul,center,timber,split,group,move,turn,match,ground,dock,connect,point,bounds,extent,result};
   if(typeof module==='object')module.exports=api;else root.Glue=api;
 })(globalThis);
 </script>
@@ -7053,19 +7089,79 @@ window.woodTable=function(el,renderer){
   const scene=new T.Scene(),cam=new T.OrthographicCamera(-4,4,2,-2,.1,120);
   const light=new T.DirectionalLight(0xfff6df,1.65);
   light.position.set(-3,7,4);
-  scene.background=new T.Color(0x79513d);
+  scene.background=new T.Color(0x416f67);
   scene.add(light,new T.HemisphereLight(0xfff8e4,0xffdcbd,1.97));
   const meshes=new Map(),mid=new T.Vector3();
   let yaw=0,pitch=.91,unit=1,visible=false,items=[],hint;
   const vec=a=>new T.Vector3(...a);
+  const calm=matchMedia('(prefers-reduced-motion: reduce)');
+  const beam=el.querySelector('svg'),bond=el.querySelector('#bond');
+  const paths=beam.querySelectorAll('path'),dots=beam.querySelectorAll('circle');
+  const shade=new T.MeshBasicMaterial({color:0x092b2c,transparent:true,opacity:.42,
+    depthWrite:false,side:T.DoubleSide});
+  const deck=new T.Group();
+  scene.add(deck);
+  const stripe=new T.MeshBasicMaterial({color:0x558278});
+  const strip=new T.BoxGeometry(.014,.006,40);
+  for(let i=-18;i<=18;i++)for(const along of [true,false]){
+    const line=new T.Mesh(strip,stripe);
+    line.position.set(along?i:0,-.19,along?0:i);
+    if(!along)line.rotation.y=Math.PI/2;
+    deck.add(line);
+  }
+  let held=new Set(),elapsed=0,offset=0,target=0,rotation,settling,wire,zoom=0;
+  const focus=new T.Vector3();
   function mesh(p,theme){
-    const m=A.plank({...p,kind:'seat'},theme);
+    const m=A.plank({...p.source||p,kind:'seat'},theme);
+    m.userData.id=p.id;
     pose(m,p);
     return m;
   }
   function pose(m,p){
     m.position.copy(vec(p.c)).addScaledVector(vec(p.n),-.16);
     m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(vec(p.u),vec(p.v).negate(),vec(p.n)));
+  }
+  const smooth=t=>t*t*(3-2*t);
+  // Rotate the assembly around one pivot. Linearly tweening individual
+  // positions would shrink a glued pair halfway through each quarter-turn.
+  function turn(axis,pivot,ids,dy){
+    settling=null;
+    if(calm.matches)return;
+    rotation={t:0,ids,axis:vec(axis==='y'?[0,1,0]:[1,0,0]),pivot:vec(pivot),dy};
+  }
+  function drop(ids,delta){
+    if(!calm.matches)settling={t:0,ids,delta:vec(delta)};
+  }
+  function animate(dt){
+    elapsed+=dt;
+    const rate=calm.matches?1:1-Math.exp(-dt*17);
+    offset+=(target-offset)*rate;
+    if(rotation)rotation.t=min(1,rotation.t+dt/.32);
+    if(settling)settling.t=min(1,settling.t+dt/.21);
+    const q=rotation&&new T.Quaternion().setFromAxisAngle(rotation.axis,(smooth(rotation.t)-1)*Math.PI/2);
+    for(const p of items){
+      const m=meshes.get(p.id);
+      pose(m,p);
+      if(rotation?.ids.has(p.id)){
+        m.position.sub(rotation.pivot).applyQuaternion(q).add(rotation.pivot);
+        m.position.y-=rotation.dy*(1-smooth(rotation.t));
+        m.quaternion.premultiply(q);
+      }
+      if(held.has(p.id))m.position.y+=offset;
+      if(settling?.ids.has(p.id))m.position.addScaledVector(settling.delta,1-smooth(settling.t));
+      const shadow=m.userData.shadow;
+      m.updateMatrix();
+      shadow.matrix.makeScale(1,.001,1).multiply(m.matrix);
+      shadow.matrix.elements[13]-=.174;
+      shadow.matrixWorldNeedsUpdate=true;
+    }
+    if(rotation?.t===1)rotation=null;
+    if(settling?.t===1)settling=null;
+    if(zoom){
+      unit+=(zoom-unit)*rate;
+      mid.lerp(focus,rate);
+    }
+    camera();
   }
   function camera(){
     const r=el.getBoundingClientRect();
@@ -7076,12 +7172,16 @@ window.woodTable=function(el,renderer){
     Object.assign(cam,{left:-w,right:w,top:h,bottom:-h});cam.updateProjectionMatrix();
     mark();
   }
-  function fit(){
+  function fit(immediate=false){
     if(!visible||!items.length)return;
     const r=el.getBoundingClientRect(),b=G.bounds(items);
-    mid.copy(vec(b.mid));
+    focus.copy(vec(b.mid));
+    const air=held.size?max(.64,target):0;
+    focus.y+=air*.5;
+    deck.position.set(Math.round(focus.x),0,Math.round(focus.z));
     const [w,h,d]=b.size,s=Math.abs(sin(yaw)),c=Math.abs(cos(yaw));
-    unit=min(r.width/(w*c+d*s+.74),r.height/((d*c+w*s)*sin(pitch)+h*cos(pitch)+.68),r.width/3);
+    zoom=min(r.width/(w*c+d*s+.76),r.height/((d*c+w*s)*sin(pitch)+(h+air)*cos(pitch)+.72),r.width/3);
+    if(immediate||calm.matches){unit=zoom;mid.copy(focus);}
     camera();
   }
   function project(a){
@@ -7089,34 +7189,54 @@ window.woodTable=function(el,renderer){
     return [r.left+r.width*(1+v.x)/2,r.top+r.height*(1-v.y)/2];
   }
   function mark(){
-    const m=el.querySelector('svg'),r=el.getBoundingClientRect();
-    m.hidden=!hint;
-    if(!hint){m.innerHTML='';return;}
-    const [[x,y],[u,v]]=[hint.from,hint.to].map(q=>G.sub(project(q),[r.x,r.y]));
-    m.innerHTML='<line x1="'+x+'" y1="'+y+'" x2="'+u+'" y2="'+v+'" stroke="#98ff76" stroke-width="5" stroke-linecap="round"/>'+
-      '<circle cx="'+x+'" cy="'+y+'" r="5" fill="#ffb338" stroke="white" stroke-width="2"/>'+
-      '<circle cx="'+u+'" cy="'+v+'" r="8" fill="#0eba80" stroke="white" stroke-width="2"/>'+
-      '<circle cx="'+u+'" cy="'+v+'" r="3" fill="white"/>';
+    const show=!!hint&&!rotation&&!settling;
+    beam.toggleAttribute('hidden',!show);bond.hidden=!show;
+    if(!show){wire=null;return;}
+    const r=el.getBoundingClientRect(),src=G.add(hint.from,[0,offset,0]);
+    const [[x,y],[u,v]]=[src,hint.to].map(q=>G.sub(project(q),[r.x,r.y]));
+    const curve=max(17,min(27,Math.hypot(u-x,v-y)*.56));
+    const cx=(x+u)/2+curve,cy=(y+v)/2-4;
+    const path='M'+x+' '+y+' Q'+cx+' '+cy+' '+u+' '+v;
+    for(const line of paths)line.setAttribute('d',path);
+    dots.forEach((circle,i)=>{
+      circle.setAttribute('cx',i?u:x);circle.setAttribute('cy',i?v:y);
+    });
+    const mx=(x+2*cx+u)/4,my=(y+2*cy+v)/4;
+    bond.style.left=mx+'px';bond.style.top=my+'px';
+    wire=[[x,y],[mx,my],[u,v]];
+  }
+  function near(x,y){
+    if(!wire)return false;
+    const r=el.getBoundingClientRect();
+    return wire.some(([a,b])=>Math.hypot(x-r.left-a,y-r.top-b)<=23);
   }
   function update(stock,selected,ids,hit,reframe){
+    const entering=!visible;
     items=stock;hint=hit;visible=!el.hidden;
-    if(!visible)return;
+    held=selected==null?new Set():ids;
+    target=held.size?.70+max(0,hit?.delta[1]||0):0;
+    if(calm.matches||!visible||settling)offset=target;
+    if(!visible){rotation=settling=null;return;}
     for(const [id,m] of meshes)if(!items.some(p=>p.id===id&&p.poly===m.userData.poly)){
-      A.disposePlank(m);meshes.delete(id);
+      scene.remove(m.userData.shadow);A.disposePlank(m);meshes.delete(id);
     }
     for(const p of items){
       if(!meshes.has(p.id)){
         const m=mesh(p,0);
-        m.userData={id:p.id,poly:p.poly};meshes.set(p.id,m);scene.add(m);
+        const shadow=new T.Mesh(m.geometry,shade);
+        shadow.matrixAutoUpdate=false;
+        shadow.frustumCulled=false;
+        m.userData={id:p.id,poly:p.poly,shadow};meshes.set(p.id,m);scene.add(m,shadow);
       }
       const m=meshes.get(p.id);
       pose(m,p);
       for(const mat of m.material){
-        mat.color.set(mat.map?(selected===p.id?0x73fff2:ids.has(p.id)?0xc4ffde:hit?.b===p.id?0xb3ffa8:0xffffff):0xb76437);
-        mat.emissive.set(selected===p.id?0x007e80:hit?.b===p.id?0x157c26:0x000000);
+        mat.color.set(mat.map?(selected===p.id?0x6fffea:ids.has(p.id)?0x93ffdf:hit?.b===p.id?0xffdc6a:0xffffff):0xb76437);
+        mat.emissive.set(selected===p.id?0x008677:hit?.b===p.id?0x994202:0x000000);
       }
     }
-    if(reframe)fit();else mark();
+    if(reframe||entering)fit(entering||!zoom);
+    animate(0);
   }
   function pick(x,y){
     // Test the projected triangles of the actual extrusions. Depth wins
@@ -7142,8 +7262,9 @@ window.woodTable=function(el,renderer){
     }
     return id;
   }
-  function render(){
+  function render(dt){
     if(!visible)return;
+    animate(dt);
     const r=el.getBoundingClientRect(),canvas=renderer.domElement;
     const k=canvas.width/innerWidth,l=canvas.height/innerHeight;
     const rect=[r.x*k,(innerHeight-r.bottom)*l,r.width*k,r.height*l].map(Math.round);
@@ -7151,9 +7272,13 @@ window.woodTable=function(el,renderer){
     renderer.render(scene,cam);
     renderer.setScissorTest(false);renderer.setViewport(0,0,canvas.width,canvas.height);
   }
-  return {render,mesh,update,fit,pick,project,
-    reset(){yaw=0;pitch=.91;},
-    orbit(dx,dy){yaw-=dx*.016;pitch=max(.38,min(1.45,pitch+dy*.011));fit();},
+  return {render,mesh,update,fit,pick,project,near,turn,drop,
+    get turning(){return !!rotation;},
+    get pivotIds(){return rotation?.ids;},
+    stop(){rotation=settling=null;},
+    get lift(){return offset;},
+    reset(){yaw=0;pitch=.91;zoom=offset=0;rotation=settling=null;},
+    orbit(dx,dy){yaw-=dx*.016;pitch=max(.38,min(1.45,pitch+dy*.011));fit(true);},
     drag(dx,dy){
       const x=dx/unit,z=dy/(unit*sin(pitch));
       return [x*cos(yaw)+z*sin(yaw),0,z*cos(yaw)-x*sin(yaw)];
@@ -7186,7 +7311,7 @@ window.woodTable=function(el,renderer){
   world.scene.add(build,model);
   const sample=new A.Garden(model,world.materials);
   const table=woodTable(document.querySelector('#table'),world.renderer);
-  let yaw=-.42,tilt=0,spin=-.25;
+  let yaw=-.42,tilt=0,spin=-.25,turn;
   function dims(){
     if(!pieces.length)return {unit:44,l:0};
     const {lo,hi}=Glue.bounds(pieces),l=max(0,-lo[1]);
@@ -7202,7 +7327,7 @@ window.woodTable=function(el,renderer){
       w,d,back,unit,legs:Array(4).fill(l),angle:0,theme:stock.id%3});
     sb.end();
   }
-  function draw(t){
+  function draw(t,dt){
     const testing=!!trial,progress=testing?smooth(0,.65,elapsed):0;
     const h=innerHeight/scale,w=innerWidth/scale;
     const zoom=mix(1,min(1.75,w/320,h/420),progress);
@@ -7269,6 +7394,21 @@ window.woodTable=function(el,renderer){
     build.position.set(pos,feet+unit*height,14);
     build.rotation.set(pitch,spin+(testing?progress*(-.32-spin):0),roll,'YXZ');
     build.scale.setScalar(unit);
+    // Mirror the table rotation on the island even if changing orientation
+    // changes which board will be used as the seat during the next trial.
+    if(turn){
+      turn.t=min(1,turn.t+dt/.32);
+      const f=smooth(0,1,turn.t);
+      const delta=turn.q.clone().slerp(new THREE.Quaternion(),f);
+      const anchor=turn.before.clone().lerp(turn.after,f);
+      for(const [m,p,q] of turn.poses){
+        m.position.copy(p).sub(turn.after).applyQuaternion(delta).add(anchor);
+        m.quaternion.copy(q).premultiply(delta);
+      }
+      build.scale.setScalar(mix(turn.unit,unit,f));
+      build.position.y=feet+mix(turn.unit*turn.l,unit*l,f)+sin(PI*f)*12;
+      if(turn.t===1)turn=null;
+    }
     if(seat)b.shadow(pos,8.12,14,seat.w*unit*.65,seat.h*unit*.7);
     const joining=assembling||!!seat;
     if(joining&&!testing&&!seat){
@@ -7310,14 +7450,14 @@ window.woodTable=function(el,renderer){
     }
     b.end();
     world.renderer.render(world.scene,world.camera);
-    if(assembling&&!testing)table.render();
+    if(assembling&&!testing)table.render(dt);
   }
   function frame(ms){
     const dt=prior?min(.09,(ms-prior)/1000):0;
     prior=ms;
     if(stock&&!document.hidden){
       if(trial)elapsed=calm.matches?3:elapsed+dt;
-      draw(calm.matches?0:ms/1000);
+      draw(calm.matches?0:ms/1000,dt);
       if(trial&&!settled&&elapsed>=2.65){settled=true;callback();}
     }
     requestAnimationFrame(frame);
@@ -7327,9 +7467,16 @@ window.woodTable=function(el,renderer){
     show(o,parts,mode){
 
       if(o!==stock){yaw=-.42;tilt=0;spin=-.25;stock=o;reference();}
+      const pivot=build.children.find(m=>table.pivotIds?.has(m.userData.id));
+      const last=pivot&&dims();
+      turn=null;
       pieces=parts;assembling=mode;trial=null;elapsed=roll=pitch=0;
       for(const child of [...build.children])A.carpentry.disposePlank(child);
       for(const p of parts)build.add(table.mesh(p,stock.id%3));
+      const next=pivot&&build.children.find(m=>m.userData.id===pivot.userData.id);
+      if(next)turn={...last,t:0,before:pivot.position.clone(),after:next.position.clone(),
+        q:pivot.quaternion.clone().multiply(next.quaternion.clone().invert()),
+        poses:build.children.map(m=>[m,m.position.clone(),m.quaternion.clone()])};
     },
     rotate(left,dx,dy){
       if(left){yaw+=dx;tilt=max(-1.95,min(1.4,tilt+dy));}
@@ -7356,12 +7503,16 @@ window.woodTable=function(el,renderer){
 
   </div>
   <div id="desk" hidden>
-   <div id="table" hidden><svg aria-hidden="true"></svg></div>
-   <label id="lift"><span></span><input type="range" min="-4" max="4" step=".04" value="0"></label>
+   <div id="table" hidden>
+    <svg aria-hidden="true" hidden>
+     <path class="aura"/><path class="strand"/><path class="current"/>
+     <circle class="source" r="5.5"/><circle class="landing" r="9"/><circle class="core" r="4"/>
+    </svg>
+    <button id="bond" hidden aria-label="黏合"></button>
+   </div>
    <nav>
     <button id="yaw"></button><button id="flip"></button>
     <button id="detach" class="coral"></button>
-    <button id="glue" class="gold"><i class="uk-ic uk-ic-check"></i><span></span></button>
    </nav>
   </div>
   <div id="bench">
@@ -7404,7 +7555,7 @@ window.woodTable=function(el,renderer){
   const stars=n=>[1,2,3].map(i=>icon(i<=n?'star':'star0')).join('');
   let o,parts,items,links,history,mode,down,pending,phase,ac,music,selected,hit;
   const W=Wood,G=Glue,stage=$('#stage'),bench=$('#bench'),tool=$('#tool');
-  const table=$('#table'),view=scene.table,lift=$('#lift input');
+  const table=$('#table'),view=scene.table;
   const name=item=>player.en?item.en:item.zh;
   const notice=text=>$('#note').textContent=text;
   function audio(){
@@ -7446,8 +7597,7 @@ window.woodTable=function(el,renderer){
     $('#yaw').textContent=tr('平轉','Turn');
     $('#flip').textContent=tr('翻立','Flip');
     $('#detach').textContent=tr('拆開','Split');
-    $('#glue span').textContent=tr('黏合','Glue');
-    $('#lift span').textContent=tr('高低','Lift');
+    $('#bond').setAttribute('aria-label',tr('黏合','Glue'));
     for(const [id,zh,en] of [['saw','鋸木','Saw'],['mount','組裝','Build'],['undo','復原','Undo'],['test','試坐','Try it'],['again','再調整','Adjust']])
       $('#'+id+' span').textContent=tr(zh,en);
     for(const [id,zh,en] of [['options','設定','Settings'],['reset','重做','Reset'],['close','關閉','Close'],['orders','訂單','Orders']])
@@ -7507,18 +7657,17 @@ window.woodTable=function(el,renderer){
   }
   function sync(fit=true){
     const ids=group(),p=active();
-    hit=mode&&p?G.match(items,ids,selected):null;
+    hit=mode&&p?G.dock(items,ids,selected):null;
     view.update(items,selected,ids,hit,fit);
-    $('#glue').disabled=!hit;$('#detach').disabled=!linked(selected);
-    lift.disabled=$('#yaw').disabled=$('#flip').disabled=!p;
-    if(p)lift.value=p.c[1];
+    $('#detach').disabled=!linked(selected);
+    $('#yaw').disabled=$('#flip').disabled=!p;
     $('#undo').disabled=!history.length;
     $('#test').disabled=!links.length;
     if(mode){
-      notice(hit?tr('綠點是接合處，按「黏合」固定。','Green marks the joint. Tap Glue.'):
+      notice(hit?tr('點亮線或木料黏合，拖動可微調。','Tap the link to glue. Drag to adjust.'):
         !p?tr('拖動任一塊，靠近另一塊木料。','Drag a piece near another.'):
         linked(selected)?tr('整組可以移動，或選一塊拆開。','Move the group or split a piece.'):
-        tr('拖曳靠近，右邊滑桿調高低。','Drag closer. Use Lift for height.'));
+        tr('看影子移動，靠近另一塊木料。','Guide the shadow near another piece.'));
     }else{
       notice(!stock().length?tr('木料已黏合，可先拆開。','Split a joint before sawing.'):
         pending?tr('從橘點接著鋸到邊緣。','Saw from the dot to the edge.'):
@@ -7556,7 +7705,7 @@ window.woodTable=function(el,renderer){
   $('#reset').onclick=()=>start(o.id);
   $('#undo').onclick=()=>{
     cancel();if(!history.length)return;
-    restore(history.pop());show();tone(340);
+    view.stop();restore(history.pop());show();tone(340);
   };
   function point(e){
     const p=new DOMPoint(e.clientX,e.clientY).matrixTransform(board.getScreenCTM().inverse());
@@ -7597,20 +7746,27 @@ window.woodTable=function(el,renderer){
     stage.setPointerCapture(e.pointerId);
   };
   table.onpointerdown=e=>{
-    if(!enabled()||down||e.button!==0)return;
-    selected=view.pick(e.clientX,e.clientY)??null;
-    down={id:e.pointerId,before:snapshot(),x:e.clientX,y:e.clientY,orbit:!active()};
+    if(!enabled()||down||e.button!==0||view.turning)return;
+    const picked=view.pick(e.clientX,e.clientY)??null;
+    const tap=hit&&(view.near(e.clientX,e.clientY)||picked===hit.b||group().has(picked));
+    const before=snapshot();
+    if(!tap&&picked!==null)selected=picked;
+    down={id:e.pointerId,before,x:e.clientX,y:e.clientY,tap,picked,orbit:!tap&&picked===null};
     table.setPointerCapture(e.pointerId);sync(false);
   };
   function move(e){
     if(down?.id!==e.pointerId)return;
     const d=down,dx=e.clientX-d.x,dy=e.clientY-d.y;
     if(d.rotate||d.orbit){
-      if(d.orbit)view.orbit(dx,dy);
+      if(d.orbit){
+        if(!d.moved&&Math.hypot(dx,dy)<6)return;
+        d.moved=true;view.orbit(dx,dy);
+      }
       else scene.rotate(d.left,dx*6/stage.clientWidth,dy*3.6/stage.clientHeight);
       d.x=e.clientX;d.y=e.clientY;
     }else if(d.before){
-      if(!d.moved&&Math.hypot(dx,dy)<3)return;
+      if(!d.moved&&Math.hypot(dx,dy)<6)return;
+      if(!d.moved&&d.tap&&d.picked===hit?.b)selected=d.picked;
       d.moved=true;
       const r=table.getBoundingClientRect();
       const x=Math.min(r.right,Math.max(r.left,e.clientX)),y=Math.min(r.bottom,Math.max(r.top,e.clientY));
@@ -7627,7 +7783,12 @@ window.woodTable=function(el,renderer){
     move(e);const d=down;down=null;
     if(d.line)return cut(d.q,d.line);
     if(d.before){
-      if(d.moved)history.push(d.before);
+      if(d.tap&&!d.moved)return glue();
+      if(d.orbit&&!d.moved){
+        if(active())view.drop(group(),[0,view.lift,0]);
+        selected=null;
+      }
+      if(d.moved&&!d.orbit)history.push(d.before);
       show();
     }
   }
@@ -7636,31 +7797,39 @@ window.woodTable=function(el,renderer){
     el.onlostpointercapture=el.onpointercancel=e=>{if(down?.id===e.pointerId)cancel();};
   }
   for(const id of ['yaw','flip'])$('#'+id).onclick=()=>{
-    if(!active()||down)return;
-    keep();items=G.turn(items,group(),selected,id==='yaw'?'y':'x');show();tone(320);
+    if(!active()||down||view.turning)return;
+    keep();
+    const ids=group(),axis=id==='yaw'?'y':'x',old=active().c[1];
+    items=G.ground(G.turn(items,ids,selected,axis),ids);
+    view.turn(axis,active().c,ids,active().c[1]-old);
+    show();tone(320);
   };
-  let lifted=false;
-  lift.oninput=()=>{
-    if(!active()||down)return;
-    if(!lifted){keep();lifted=true;}
-    items=G.move(items,group(),[0,Number(lift.value)-active().c[1],0]);sync(false);
-  };
-  lift.onchange=()=>{lifted=false;show();};
-  $('#glue').onclick=()=>{
-    if(!hit||down)return;
-    keep();({items,links}=G.connect(items,links,hit));pending=null;
-    show();tone(330,490,660);chips(view.project(active().c));
-    if(!hit)notice(tr('黏好了！拖空白處，轉動工作台。','Glued! Drag empty space to orbit.'));
-  };
+  function glue(){
+    if(!hit||down||view.turning||!enabled())return;
+    const location=view.project(hit.to);
+    keep();
+    view.drop(group(),G.sub([0,view.lift,0],hit.delta));
+    ({items,links}=G.connect(items,links,hit));pending=null;
+    selected=null;
+    show();tone(330,490,660);chips(location);
+    notice(tr('黏好了！拖空白處，轉動工作台。','Glued! Drag empty space to orbit.'));
+  }
+  $('#bond').onclick=glue;
   $('#detach').onclick=()=>{
-    if(!linked(selected)||down)return;
+    if(!linked(selected)||down||view.turning)return;
     keep();links=links.filter(e=>!e.includes(selected));
-    items=G.move(items,new Set([selected]),[.44,.48,.22]);
+    items=G.move(items,new Set([selected]),[.5,0,.35]);
+    const remaining=new Set(items.map(p=>p.id));
+    for(const id of remaining){
+      const ids=G.group(links,id);
+      items=G.ground(items,ids);
+      for(const key of ids)remaining.delete(key);
+    }
     show();tone(392,220);
   };
   addEventListener('resize',()=>{if(enabled())cancel();});
   $('#test').onclick=()=>{
-    if(!enabled()||!parts.length)return;
+    if(!enabled()||!parts.length||view.turning)return;
     cancel();show();phase='trial';tool.hidden=true;$('#game').inert=true;
     const v=inspect(o,parts);
     scene.sit(v,()=>{
@@ -7709,7 +7878,7 @@ window.woodTable=function(el,renderer){
         ()=>{player[k]=!player[k];save();audio();settings();});
     }
     const p=document.createElement('p');
-    p.textContent=tr('從木料邊緣鋸穿，兩塊會分開。組裝時拖曳木料，滑右邊調高低。平轉與翻立每次轉 90°。綠點出現時按黏合。點一塊再按拆開可解除它的接合。拖動空白處轉動工作台，右上展示已相黏的作品。','Saw across a board. Drag any piece, change its height or turn it by 90°. Glue when the dots meet. Split releases the selected piece. Drag empty space to orbit. The top right shows a joined assembly.');
+    p.textContent=tr('鋸穿木板後選組裝。點木料讓它浮起，拖動時用影子對位。靠邊可以側接，移到上方可以疊放。出現亮線後點一下就會黏合。平轉或翻立可以轉動整組。點空白放下，拖空白轉視角。','Saw through the plank and choose Build. Tap to lift. Drag by the shadow to line up edges or stack pieces. Tap the glowing link to glue. Turn or flip a group. Tap empty space to set it down, or drag there to orbit.');
     $('article').append(p);
   };
   $('#close').onclick=()=>modal.close();
