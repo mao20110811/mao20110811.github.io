@@ -545,7 +545,7 @@ button.gold{background:linear-gradient(#ff9e37,#c15510)}
 #items button{position:absolute;translate:-50% -50%;padding:0;pointer-events:auto;width:14%;height:25%;touch-action:none;background:#ffffff1a;border:.15rem dashed white;box-shadow:none;cursor:grab}
 #items .holding,#items .swap{border-color:#ffe83e;box-shadow:0 0 0 .13rem #d06812}
 #desk{width:80%;aspect-ratio:400/366;top:42.5%}
-#cloth{position:absolute;inset:4.92% 5%;touch-action:none;cursor:crosshair}
+#cloth{position:absolute;inset:4.92% 5%;touch-action:none;overscroll-behavior:none;-webkit-touch-callout:none;cursor:crosshair}
 #fabric,#pegs{position:absolute;inset:0;height:100%;width:100%;touch-action:none}
 #pegs button{position:absolute;width:16%;height:17.45%;min-height:0;min-width:0;translate:-50% -50%;background:none;border:0;box-shadow:none;touch-action:none}
 #pegs button:focus-visible{outline-color:#185980}
@@ -589,7 +589,8 @@ dialog::backdrop{background:#15465380;backdrop-filter:blur(3px)}
 #reaction.review{font-size:.94rem;text-align:center;rotate:3deg;padding:.36rem .6rem .5rem;top:-2%;right:0}
 .review div{display:flex;justify-content:center;gap:.05rem}
 .review .uk-ic{width:1.12rem;height:1.12rem}
-#cloth:active .rack{opacity:.25}
+#fabric,#status{pointer-events:none}
+#cloth:active .rack{opacity:.8}
 </style>
 <script>/*!
 Copyright (c) 2025, LY Corporation, with Reserved Font Name "LINE Seed TW"
@@ -7348,6 +7349,7 @@ window.islandFinish=function({direct,auto,next,result,status,en,delay}){
     }).join('');
   }
   function drawFree(){
+    pausedLine=null;
     const n=pieces.length,part=order.parts[n];
     const board=$('#fabric');
     const swatch=part.color;
@@ -7383,6 +7385,14 @@ window.islandFinish=function({direct,auto,next,result,status,en,delay}){
     for(const p of [...points,e]){
       const x=Math.round(Math.max(9,Math.min(351,(p.clientX-r.x)*360/r.width)));
       const y=Math.round(Math.max(12,Math.min(298,(p.clientY-r.y)*330/r.height)));
+      if(drag.closedStart){
+        // A cancelled loop ended at its start. A tap accepts the loop, but
+        // moving away is a fresh drawing, not a second trip around it.
+        const [sx,sy]=drag.closedStart;
+        if(Math.hypot(x-sx,y-sy)<12)continue;
+        line.splice(0,line.length,drag.closedStart);
+        drag.closedStart=null;
+      }
       const a=line.at(-1);
       if(!a||Math.hypot(a[0]-x,a[1]-y)>=3)line.push([x,y]);
       if(line.length>800){drag.overflow=true;break;}
@@ -7528,7 +7538,7 @@ window.islandFinish=function({direct,auto,next,result,status,en,delay}){
     show();
   }
   function reset(){
-    lesson.stop();pieces=[];path=[];drag=null;carry=null;order=orders[state.id];
+    lesson.stop();pausedLine=null;pieces=[];path=[];drag=null;carry=null;order=orders[state.id];
     outline=(!state.id||state.id===4)&&!state.done.includes(state.id);
     if(state.id===free.start&&!state.done.includes(state.id))outline=true;
     save();render();if(outline&&!order.parts)demo();
@@ -7566,8 +7576,13 @@ window.islandFinish=function({direct,auto,next,result,status,en,delay}){
       else if(path.length&&!eq(path.at(-1),p))notice(tr('剪線不能交叉，往回滑可退針。','Avoid crossings. Trace back to undo.'));
       return;
     }
+    if(next.shape){
+      // Dragging across the start or fold is a preview until the finger lifts.
+      if(drag)drag.pending=next;
+      else fit(next);
+      return;
+    }
     path=next.path;
-    if(next.shape){fit(next);return;}
     bell(415+path.length*37);paper();notice(guide());
   }
   function trace(e,press=false){
@@ -7579,27 +7594,99 @@ window.islandFinish=function({direct,auto,next,result,status,en,delay}){
       const [u,v]=project(p),d=Math.hypot(x-u,y-v);
       if(d<min){nearest=p;min=d;}
     }
+    if(drag.pending&&nearest!==drag.last){drag.pending=null;drag.last=null;}
     if(nearest&&drag.last!==nearest){drag.last=nearest;visit(nearest);}
     if(!busy)paper([Math.max(0,Math.min(360,x)),Math.max(0,Math.min(330,y))]);
   }
-  cloth.onpointerdown=e=>{
-    if(drag||busy||editing||!e.isPrimary||e.button!==0)return;
-    drag={id:e.pointerId,start:path,line:[]};cloth.setPointerCapture(e.pointerId);
+  // Mobile browsers can resize the viewport, blur a button or transfer
+  // pointer capture in the middle of one continuous stroke.
+  let pausedLine=null;
+  const nativeTouch='ontouchstart' in window;
+  function startCut(e,id,source){
+    if(drag||busy||editing||carry)return;
+    let line=[],closedStart=null;
+    if(pausedLine){
+      const [u,v]=pausedLine.at(-1),r=cloth.getBoundingClientRect();
+      const x=(e.clientX-r.x)*360/r.width,y=(e.clientY-r.y)*330/r.height;
+      if(Math.hypot(x-u,y-v)<37){
+        line=pausedLine;
+        if(Math.hypot(line[0][0]-u,line[0][1]-v)<18)closedStart=[x,y];
+      }
+      pausedLine=null;
+      drawFree();
+    }
+    drag={id,source,start:path,line,closedStart};
     trace(e,true);
-  };
-  cloth.onpointermove=e=>{if(drag?.id===e.pointerId)trace(e);};
-  cloth.onpointerup=e=>{
-    if(drag?.id!==e.pointerId)return;
-    trace(e);if(order.parts){finishFree();return;}drag=null;if(!busy)paper();
-  };
+  }
+  function endCut(e){
+    trace(e);
+    if(order.parts){finishFree();return;}
+    const pending=drag.pending;
+    drag=null;
+    if(pending)fit(pending);
+    else paper();
+  }
   function abort(){
-    if(drag){path=drag.start;drag=null;if(order.parts)drawFree();else{paper();notice(guide());}}
+    if(drag){
+      const last=drag;drag=null;path=last.start;
+      if(order.parts&&last.line.length>1&&!last.overflow){
+        // Keep the drawn polygon. Only a new press near the endpoint resumes it.
+        pausedLine=last.line;
+        const [x,y]=pausedLine.at(-1);
+        const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
+        for(const [attr,value] of Object.entries({cx:x,cy:y,r:13,fill:'#ffad18',stroke:'white','stroke-width':4}))
+          dot.setAttribute(attr,value);
+        $('#fabric').append(dot);
+        notice(tr('從金點接著剪，或在別處重畫。','Resume at the gold dot or redraw.'));
+        $('#retry').disabled=false;
+      }else if(order.parts)drawFree();
+      else{paper();notice(guide());}
+    }
     if(carry){state.items[carry.i]=carry.from;carry=null;render();}
   }
-  cloth.onpointercancel=cloth.onlostpointercapture=e=>{if(drag?.id===e.pointerId)abort();};
-  for(const type of ['blur','resize','visibilitychange'])window.addEventListener(type,abort,true);
+  // The touch target remains the same even outside the cloth. Avoid also
+  // processing the pointer stream emitted for the very same finger.
+  if(nativeTouch){
+    for(const type of ['touchstart','touchmove','touchend','touchcancel']){
+      cloth.addEventListener(type,e=>{
+        if(e.cancelable)e.preventDefault();
+        if(type==='touchstart'){
+          if(e.touches.length===1){
+            const t=e.changedTouches[0];
+            startCut(t,t.identifier,'touch');
+          }
+          return;
+        }
+        if(drag?.source!=='touch')return;
+        const finger=Array.from(e.changedTouches).find(t=>t.identifier===drag.id);
+        if(!finger)return;
+        if(type==='touchcancel')abort();
+        else if(type==='touchend')endCut(finger);
+        else trace(finger);
+      },{passive:false});
+    }
+  }
+  cloth.oncontextmenu=e=>e.preventDefault();
+  cloth.onpointerdown=e=>{
+    if(!e.isPrimary||e.button!==0||nativeTouch&&e.pointerType==='touch')return;
+    startCut(e,e.pointerId,'pointer');
+    if(drag?.source==='pointer'&&cloth.hasPointerCapture(e.pointerId)===false){
+      try{cloth.setPointerCapture(e.pointerId);}catch{/* Window listeners still track this pointer. */}
+    }
+  };
+  for(const type of ['pointermove','pointerup','pointercancel']){
+    window.addEventListener(type,e=>{
+      if(drag?.source!=='pointer'||drag.id!==e.pointerId)return;
+      if(type==='pointercancel')abort();
+      else if(type==='pointerup')endCut(e);
+      else trace(e);
+    },true);
+  }
+  window.addEventListener('blur',abort);
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)abort();});
+  window.addEventListener('resize',()=>{if(carry)abort();});
   $('#undo').onclick=()=>{if(order.parts){pieces.pop();drawFree();return;}path=path.slice(0,-1);paper();notice(guide());};
-  $('#retry').onclick=()=>{if(order.parts){pieces=[];drawFree();return;}path=[];paper();notice(guide());};
+  $('#retry').onclick=()=>{if(order.parts){if(!pausedLine)pieces=[];drawFree();return;}path=[];paper();notice(guide());};
   $('#hint').onclick=()=>{outline=!outline;if(order.parts){drawFree();return;}paper();if(outline&&!path.length)demo();};
   $('#shopButton').onclick=()=>{editing=!editing;render();};
   function locate(b,i){
