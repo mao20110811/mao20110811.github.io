@@ -515,6 +515,7 @@
 .uk-ic-yaw{display:inline-block;width:1.75em;aspect-ratio:1;background:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0iI2ZmZiI+PHBhdGggZD0iTTI5IDZ2NUMxNiA4IDMgMTMgMyAyMWMwIDcgMTAgMTEgMjEgMTF2LTZDMTUgMjYgOSAyMyA5IDIxYzAtNCAxMS02IDIwLTR2NmwxMC04LjV6Ii8+PC9zdmc+Cg==) no-repeat center/contain}
 .uk-ic-flip{display:inline-block;width:1.75em;aspect-ratio:1;background:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0iI2ZmZiI+PHBhdGggZD0iTTUgMzJsMTEtNyAxOSAzLTEwIDh6TTUgMjhWMTBsMTAtNnYxN3pNMTkgOGM4LTEgMTQgNCAxNCAxMGg1bC04IDgtOC04aDVjMC0zLTMtNS04LTV6Ii8+PC9zdmc+Cg==) no-repeat center/contain}
 .uk-ic-detach{display:inline-block;width:1.75em;aspect-ratio:1;background:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0iI2ZmZiI+PHBhdGggZD0iTTIgMjBsMTAtMTB2N2g1djZoLTV2N3ptMzYgMEwyOCAxMHY3aC01djZoNXY3ek0xOCA0aDZsLTQgMTBoLTN6bTQgMzJoLTZsNC0xMGgzeiIvPjwvc3ZnPgo=) no-repeat center/contain}
+.uk-ic-bond{display:inline-block;width:1.75em;aspect-ratio:1;background:url(data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MCA0MCIgZmlsbD0iI2ZmZiI+CiA8cGF0aCBkPSJNNCAyMmEzLjcgMy43IDAgMCAxIDUuMi01LjJsNi41IDYuNUwzMSA4YTMuNyAzLjcgMCAwIDEgNS4yIDUuMmwtMTggMThhMy43IDMuNyAwIDAgMS01LjIgMHoiLz4KPC9zdmc+Cg==) no-repeat center/contain}
 </style>
 <style>*{-webkit-user-select:none;-webkit-touch-callout:none;box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
 :root{--u:min(.209vw,.113dvh,1.35px);font:700 calc(var(--u)*20)/1.22 var(--uk-font-tc);color:#205254}
@@ -588,7 +589,7 @@ article span i.uk-ic{width:1rem;height:1rem}
 #table circle{stroke:white;stroke-width:2.2;fill:#29eda8}
 #table .landing{fill:#11b689;stroke:#aeffcb}
 #table .core{fill:#fff5a5;stroke-width:1}
-#table #bond{position:absolute;translate:-50% -50%;width:46px;height:46px;background:transparent;box-shadow:none;border:0;padding:0;pointer-events:none}
+
 @keyframes flow{to{stroke-dashoffset:-32}}
 @media(prefers-reduced-motion:reduce){#table .current{animation:none}}
 #table.sawing{cursor:crosshair}
@@ -612,6 +613,8 @@ article span i.uk-ic{width:1rem;height:1rem}
 #tools #flip{animation-delay:.035s;background:linear-gradient(#269ad9,#125796)}
 #tools #detach{animation-delay:.07s;background:linear-gradient(#fa6846,#b42d35)}
 #tools #detach:disabled{background:#98755e;filter:saturate(.35);opacity:.79}
+#tools #bond{background:linear-gradient(#ffad13,#c26300 49%,#a54400 85%);box-shadow:inset 0 -.22rem #83350047,0 .18rem #75451f73,0 0 .55rem #fff695}
+#tools #bond i{width:81%}
 @keyframes pop{from{scale:.25;opacity:.1}75%{scale:1.12}to{scale:1}}
 @media(min-aspect-ratio:1.17){
  header{width:38%;left:22%;top:1%}
@@ -7390,7 +7393,7 @@ window.woodTable=function(el,parent){
   let yaw=0,pitch=.91,unit=1,visible=false,items=[],hint;
   const vec=a=>new T.Vector3(...a);
   const calm=matchMedia('(prefers-reduced-motion: reduce)');
-  const beam=el.querySelector('svg'),bond=el.querySelector('#bond');
+  const beam=el.querySelector('svg'),bond=tools.querySelector('#bond');
   const paths=beam.querySelectorAll('path'),dots=beam.querySelectorAll('circle');
   const shade=new T.MeshBasicMaterial({color:0x092b2c,transparent:true,opacity:.23,
     depthWrite:false,side:T.DoubleSide});
@@ -7556,13 +7559,7 @@ window.woodTable=function(el,parent){
       circle.setAttribute('cx',i?u:x);circle.setAttribute('cy',i?v:y);
     });
     const mx=(x+2*cx+u)/4,my=(y+2*cy+v)/4;
-    bond.style.left=mx+'px';bond.style.top=my+'px';
     wire=[[x,y],[mx,my],[u,v]];
-  }
-  function near(x,y){
-    if(!wire)return false;
-    const r=el.getBoundingClientRect();
-    return wire.some(([a,b])=>Math.hypot(x-r.left-a,y-r.top-b)<=23);
   }
   function update(stock,selected,ids,hit,reframe){
     const entering=!visible;
@@ -7644,15 +7641,21 @@ window.woodTable=function(el,parent){
       }
     }
     const center={x:(box.min.x+box.max.x)*.5,y:(box.min.y+box.max.y)*.5};
+    const buttons=[...tools.children].filter(b=>!b.hidden);
+    const radius=(buttons.length-1)*.5;
     let cost=Infinity,best;
     for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
-      const pad=half+step;
+      const along=dx?r.height:r.width;
+      // Very short phones have room for a row but not a fourth vertical target.
+      if(along<btn*buttons.length+4*(buttons.length-1)&&along<max(r.width,r.height))continue;
+      const gap=min(step,(along-btn)/(2*radius)),pad=half+radius*gap;
       const cap=(v,l,h)=>max(l,min(h,v));
       const px=dx?dx>0?box.max.x+step*.74:box.min.x-step*.74:cap(center.x,pad,r.width-pad);
       const py=dy?dy>0?box.max.y+step*.74:box.min.y-step*.74:cap(center.y,pad,r.height-pad);
       let score=dy?52:0;
-      const points=[-1,0,1].map(i=>{
-        const u=px+(dx?(i?0:dx*9):i*step),v=py+(dy?(i?0:dy*9):i*step);
+      const points=buttons.map((button,index)=>{
+        const i=index-radius,bow=Math.abs(i)<1?9:0;
+        const u=px+(dx?dx*bow:i*gap),v=py+(dy?dy*bow:i*gap);
         const x=cap(u,half-6,r.width-half+6),y=cap(v,half-3,r.height-half+3);
         const distance=b=>Math.hypot(cap(x,b.min.x,b.max.x)-x,cap(y,b.min.y,b.max.y)-y);
         score+=Math.hypot(u-x,v-y)+.025*Math.hypot(center.x-x,center.y-y);
@@ -7662,7 +7665,7 @@ window.woodTable=function(el,parent){
       });
       if(score<cost){cost=score;best=points;}
     }
-    [...tools.children].forEach((b,i)=>{
+    buttons.forEach((b,i)=>{
       b.style.left=best[i][0]+'px';b.style.top=best[i][1]+'px';
     });
   }
@@ -7680,7 +7683,7 @@ window.woodTable=function(el,parent){
     scene.position.x-=k*(cos(yaw)*mid.x-sin(yaw)*mid.z);
     scene.position.z-=k*(sin(yaw)*mid.x+cos(yaw)*mid.z);
   }
-  return {render,mesh,update,fit,pick,project,near,turn,drop,
+  return {render,mesh,update,fit,pick,project,turn,drop,
     get pitch(){return pitch;},
     hide(){scene.visible=false;},
     get turning(){return !!rotation;},
@@ -8084,11 +8087,11 @@ window.woodTable=function(el,parent){
      <circle class="source" r="5.5"/><circle class="landing" r="9"/><circle class="core" r="4"/>
     </svg>
     <svg id="kerf" aria-hidden="true" hidden><path/><path/><circle r="5"/></svg>
-    <button id="bond" hidden aria-label="黏合"></button>
    </div>
    <nav id="tools" hidden>
     <button id="yaw"><i class="uk-ic-yaw" aria-hidden="true"></i></button><button id="flip"><i class="uk-ic-flip" aria-hidden="true"></i></button>
     <button id="detach" class="coral"><i class="uk-ic-detach" aria-hidden="true"></i></button>
+    <button id="bond" class="gold" hidden aria-label="吸合"><i class="uk-ic-bond" aria-hidden="true"></i></button>
    </nav>
   </div>
  </div>
@@ -8202,7 +8205,8 @@ window.woodTable=function(el,parent){
       const btn=$('#'+id);
       btn.title=tr(zh,en);btn.setAttribute('aria-label',btn.title);
     }
-    $('#bond').setAttribute('aria-label',tr('黏合','Glue'));
+    $('#bond').title=tr('吸合','Attach');
+    $('#bond').setAttribute('aria-label',$('#bond').title);
     for(const [id,zh,en] of [['saw','鋸木','Saw'],['mount','組裝','Build'],['undo','復原','Undo'],['test','試坐','Try it'],['again','再調整','Adjust']])
       $('#'+id+' span').textContent=tr(zh,en);
     if(o.project)$('#test span').textContent=tr(...o.action);
@@ -8233,7 +8237,7 @@ window.woodTable=function(el,parent){
     $('#undo').disabled=!history.length;
     $('#test').disabled=!links.length;
     if(mode){
-      notice(hit?tr('點亮線或木料黏合，拖動可微調。','Tap the link to glue. Drag to adjust.'):
+      notice(hit?tr('按金色勾勾吸合，拖動可微調。','Tap the gold check to attach.'):
         !p?tr('拖動任一塊，靠近另一塊木料。','Drag a piece near another.'):
         linked(selected)?tr('整組可以移動，或選一塊拆開。','Move the group or split a piece.'):
         tr('看影子移動，靠近另一塊木料。','Guide the shadow near another piece.'));
@@ -8318,10 +8322,9 @@ window.woodTable=function(el,parent){
     if(view.separating)return;
     if(!mode)return startSaw(e);
     const picked=view.pick(e.clientX,e.clientY)??null;
-    const tap=hit&&(view.near(e.clientX,e.clientY)||picked===hit.b||group().has(picked));
     const before=snapshot();
-    if(!tap&&picked!==null)selected=picked;
-    down={id:e.pointerId,before,x:e.clientX,y:e.clientY,tap,picked,orbit:!tap&&picked===null};
+    if(picked!==null)selected=picked;
+    down={id:e.pointerId,before,x:e.clientX,y:e.clientY,orbit:picked===null};
     table.setPointerCapture(e.pointerId);sync(false);
   };
   function move(e){
@@ -8336,7 +8339,6 @@ window.woodTable=function(el,parent){
       d.x=e.clientX;d.y=e.clientY;
     }else if(d.before){
       if(!d.moved&&Math.hypot(dx,dy)<6)return;
-      if(!d.moved&&d.tap&&d.picked===hit?.b)selected=d.picked;
       d.moved=true;
       const r=table.getBoundingClientRect();
       const x=Math.min(r.right,Math.max(r.left,e.clientX)),y=Math.min(r.bottom,Math.max(r.top,e.clientY));
@@ -8353,7 +8355,6 @@ window.woodTable=function(el,parent){
     move(e);const d=down;down=null;
     if(d.line)return cut(d.q,d.line);
     if(d.before){
-      if(d.tap&&!d.moved)return glue();
       if(d.orbit&&!d.moved){
         if(active())view.drop(group(),[0,view.lift,0]);
         selected=null;
@@ -8375,7 +8376,7 @@ window.woodTable=function(el,parent){
     show();tone(320);
   };
   function glue(){
-    if(!hit||down||view.turning||!enabled())return;
+    if(!hit||down||view.turning||!enabled()||$('#bond').hidden||$('#tools').hidden)return;
     const location=hit.to;
     const key=hit.a;
     keep();
@@ -8387,7 +8388,26 @@ window.woodTable=function(el,parent){
     setTimeout(()=>{if(links===state&&enabled())impact(view.project(location));},calm.matches?0:135);
     notice(tr('黏好了！拖空白處，轉動工作台。','Glued! Drag empty space to orbit.'));
   }
-  $('#bond').onclick=glue;
+  // Mobile browsers may suppress the synthetic click just after a drag.
+  // Commit once on release inside the button. A cancelled gesture or an
+  // old contact cannot attach a newly selected piece.
+  const bond=$('#bond');
+  let confirmation;
+  bond.onpointerdown=e=>{
+    if(e.pointerType!=='touch'||!e.isPrimary||!hit)return;
+    confirmation={id:e.pointerId,contact:hit};
+    bond.setPointerCapture(e.pointerId);
+  };
+  bond.onlostpointercapture=bond.onpointercancel=e=>{
+    if(confirmation?.id===e.pointerId)confirmation=null;
+  };
+  bond.onpointerup=e=>{
+    if(confirmation?.id!==e.pointerId)return;
+    const r=bond.getBoundingClientRect(),same=confirmation.contact===hit;
+    confirmation=null;
+    if(same&&e.clientX>=r.left&&e.clientX<=r.right&&e.clientY>=r.top&&e.clientY<=r.bottom)glue();
+  };
+  bond.onclick=e=>{if(e.pointerType!=='touch')glue();};
   $('#detach').onclick=()=>{
     if(!linked(selected)||down||view.turning)return;
     keep();links=links.filter(e=>!e.includes(selected));
@@ -8467,7 +8487,7 @@ window.woodTable=function(el,parent){
         ()=>{player[k]=!player[k];save();audio();settings();});
     }
     const p=document.createElement('p');
-    p.textContent=tr('鋸穿木板後選組裝。點木料讓它浮起，拖動時用影子對位。靠邊可以側接，移到上方可以疊放。出現亮線後點一下就會黏合。平轉或翻立可以轉動整組。點空白放下，拖空白轉視角。','Saw through the plank and choose Build. Tap to lift. Drag by the shadow to line up edges or stack pieces. Tap the glowing link to glue. Turn or flip a group. Tap empty space to set it down, or drag there to orbit.');
+    p.textContent=tr('鋸穿木板後選組裝。點木料讓它浮起，拖動時用影子對位。靠邊可以側接，移到上方可以疊放。亮線會標出接點，按金色勾勾吸合。平轉或翻立可以轉動整組。點空白放下，拖空白轉視角。','Saw through the plank and choose Build. Tap to lift. Drag by the shadow to line up edges or stack pieces. The link previews the joint. Tap the gold check to attach. Turn or flip a group. Tap empty space to set it down, or drag there to orbit.');
     $('article').append(p);
   };
   $('#close').onclick=()=>modal.close();
