@@ -6662,9 +6662,36 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
   });
 };
 </script>
+<script>// Stain highlight, grain, shadow. Models use full dimensions, floor at y=0.
+// Each block carries a colour, centre, size, and optional cylinder axis.
+((root)=>{
+  const paints={
+    coral:['#ff9980','#f85e50','#c33e34'],
+    honey:['#fff096','#ffc442','#da7621'],
+    lagoon:['#7de7d2','#20bcaa','#10828a'],
+    cream:['#fffbea','#fff1cb','#e1b98a'],
+    sky:['#90dcff','#49a7ed','#3263be']
+  };
+  const models={
+    glider:{name:'彩翼滑翔機',height:.64,blocks:[
+      ['coral',0,.16,0,4,.32,1],['honey',-.58,.48,0,1,.32,4],['honey',1.5,.48,0,1,.32,2]]},
+    drums:{name:'高低雙鼓',height:2.32,blocks:[
+      ['lagoon',0,.16,0,3,.32,1.45],['honey',-.75,.82,0,1.18,1,1.18,'y'],
+      ['honey',.75,1.32,0,1.18,2,1.18,'y']]},
+    beacon:{name:'珊瑚燈塔',height:3.2,blocks:
+      ['coral','cream','coral','cream'].map((paint,i)=>[paint,0,.4+i*.8,0,1.65,.8,1.65,'y'])},
+    rover:{name:'滾輪小車',height:2.52,blocks:[
+      ['honey',-1.05,.55,0,1.1,1.1,1.6,'z'],['honey',1.05,.55,0,1.1,1.1,1.6,'z'],
+      ['coral',0,1.26,0,3.6,.32,1.6],['sky',.93,1.97,0,1.15,1.1,1.15,'y']]}
+  };
+  const api={paints,models};
+  if(typeof module==='object')module.exports=api;else root.IslandArt.woodKits=api;
+})(globalThis);
+</script>
 <script>// Parameterized, reusable workshop furniture. Dimensions are in board cells.
 // Draw in a Garden batch between begin and end, with y at floor level.
 ((A,T)=>{
+  const {paints,models}=A.woodKits;
   const examples={
     pineStool:['松木方凳',2,2,2,0],
     picnicSeat:['野餐長凳',3,2,2,0],
@@ -6763,9 +6790,44 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
       }
     }
   }
+  // Centre the log on its axis so cap and bark contacts share one pivot.
+  function roundWood({paint,radius,w,sheet}){
+    const [light,mid,dark]=paints[paint];
+    const geo=new T.CylinderGeometry(radius,radius,w,40).rotateZ(-Math.PI/2).toNonIndexed();
+    const {uv}=geo.attributes;
+    const barkGroup=geo.groups[0];
+    for(let i=0;i<barkGroup.count;i++){
+      const x=geo.attributes.position.getX(i);
+      uv.setXY(i,sheet?(x+sheet[0])/sheet[2]:x/w+.5,uv.getX(i));
+    }
+    geo.groups[2].materialIndex=1;
+    const bark=A.texture((ctx,s)=>{
+      ctx.fillStyle=mid;ctx.fillRect(0,0,s,s);
+      ctx.globalAlpha=.36;
+      for(let j=0;j<34;j++){
+        const y=s*(j+.5)/34;
+        ctx.strokeStyle=j%3?light:dark;ctx.lineWidth=2+j%4;
+        ctx.beginPath();ctx.moveTo(0,y);
+        ctx.bezierCurveTo(s*.38,y+14*Math.cos(j),s*.6,y-9,s,y);ctx.stroke();
+      }
+    },256);
+    const end=A.texture((ctx,s)=>{
+      ctx.fillStyle=dark;ctx.fillRect(0,0,s,s);
+      ctx.fillStyle=light;ctx.beginPath();ctx.arc(s/2,s/2,.46*s,0,Math.PI*2);ctx.fill();
+      ctx.strokeStyle=mid;ctx.lineWidth=5;ctx.globalAlpha=.85;
+      for(const r of [.06,.15,.25,.28,.39]){
+        ctx.beginPath();ctx.ellipse(s*.49,s*.5,r*s,r*s*.94,.4,0,Math.PI*2);ctx.stroke();
+      }
+    },256);
+    const mesh=new T.Mesh(geo,[bark,end].map(map=>new T.MeshPhongMaterial({map,shininess:12,specular:0x191610})));
+    mesh.castShadow=mesh.receiveShadow=true;
+    return mesh;
+  }
   // Extrude the actual sawn contour. No rectangular replacement is used on
   // the finished model. Local X is across the board and local Y runs up.
   function plank(p,theme=0){
+    if(p.radius)return roundWood(p);
+    const tint=paints[p.paint];
     const seat=p.kind==='seat',leg=p.kind==='leg',d=seat?.32:leg?.38:.25;
     const shape=new T.Shape();
     p.poly.forEach(([x,y],i)=>shape[i?'lineTo':'moveTo'](x,-y));
@@ -6785,7 +6847,8 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
     const grain=A.texture((ctx,s)=>{
       const paint='#'+colours[theme%colours.length].toString(16).padStart(6,'0');
       const fill=ctx.createLinearGradient(0,0,s*.18,s);
-      fill.addColorStop(0,'#ffe3a0');fill.addColorStop(.45,'#ffc977');fill.addColorStop(1,'#ee9c51');
+      const [top,middle,base]=tint||['#ffe3a0','#ffc977','#ee9c51'];
+      fill.addColorStop(0,top);fill.addColorStop(.45,middle);fill.addColorStop(1,base);
       ctx.fillStyle=leg?'#f4a14c':seat?fill:paint;
       ctx.fillRect(0,0,s,s);
       // Grain stays in the original stock's UV space after separation.
@@ -6803,7 +6866,7 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
       }
     },512);
     const mat=new T.MeshPhongMaterial({map:grain,shininess:12,specular:0x191610});
-    const side=new T.MeshPhongMaterial({color:seat?0xc47335:0xb76437,shininess:10});
+    const side=new T.MeshPhongMaterial({color:tint?tint[2]:seat?0xc47335:0xb76437,shininess:10});
     const mesh=new T.Mesh(geo,[mat,side]);
     if(seat)mesh.rotation.x=-Math.PI/2;
     mesh.castShadow=mesh.receiveShadow=true;
@@ -6818,6 +6881,7 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
   const sample={kind:'seat',w:3,h:2,poly:[[-1.5,-.88],[1.5,-1],[1.37,.8],[.4,.94],[-.4,.82],[-1.4,1]]};
   // Full sizes in board units, relative to the ground centre of each model.
   const projects={
+    ...models,
     pinwheel:{name:'十字風車',height:.64,boards:[
       [0,.16,0,4,.32,1],[0,.48,0,1,.32,4]]},
     stairs:{name:'登島階梯',height:.96,boards:[
@@ -6834,6 +6898,29 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
   function project(b,id,x,y,z,unit=27,theme=0){
     const accent=colours[theme%colours.length];
     const add=(kind,c,u,v,w,a,h,d)=>b.put(kind,c,x+u*unit,y+v*unit,z+w*unit,a*unit,h*unit,d*unit);
+    if(models[id]){
+      for(const [paint,u,v,w,width,height,depth,axis] of models[id].blocks){
+        const [light,mid,dark]=paints[paint].map(c=>parseInt(c.slice(1),16));
+        const a=width/2,h=height/2,d=depth/2;
+        if(!axis){
+          add('tile',mid,u,v,w,a,h,d);
+          add('tile',light,u,v+h-.022,w,a-.018,.024,d-.018);
+          continue;
+        }
+        const upright=axis==='y';
+        const drum=(colour,r,len,offset)=>b.put('cylinder',colour,x+u*unit,
+          y+(v+(upright?offset:0))*unit,z+(w+(upright?0:offset))*unit,
+          r*unit,len*unit,r*unit,upright?0:Math.PI/2);
+        const len=upright?h:d;
+        drum(mid,a,len,0);
+        for(const sign of [-1,1]){
+          drum(dark,a+.004,.025,sign*(len-.024));
+          drum(light,a*.89,.015,sign*(len-.012));
+          drum(mid,a*.28,.01,sign*(len-.005));
+        }
+      }
+      return;
+    }
     projects[id].boards.forEach(([u,v,w,width,height,depth],i)=>{
       const a=width/2,h=height/2,d=depth/2;
       add('tile',i%2?0xf5a150:0xffc868,u,v,w,a,h,d);
@@ -6881,11 +6968,13 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
         b.put('orb',0x177f86,x,y+15*cos(a),z+15*sin(a),6,2,6,a);
       }
   }
-  A.carpentry={logs,ball,projects,project,handSaw,footbridge,chair,examples,plank,disposePlank,sample};
+  const logSample={paint:'coral',radius:.75,w:3};
+  A.carpentry={logSample,logs,ball,projects,project,handSaw,footbridge,chair,examples,plank,disposePlank,sample};
 
   const place=A.place;
   A.catalog['木作']=Object.fromEntries(Object.entries(examples).map(([id,[name]])=>[id,name]));
   A.catalog['木作'].freePlank='手鋸木料';
+  A.catalog['木作'].roundWood='彩色圓木';
   A.catalog['木作'].handSaw='橘柄手鋸';
   A.catalog['木作'].footbridge='溪流木橋';
   for(const [id,prop] of Object.entries(projects))A.catalog['木作']['wood_'+id]=prop.name;
@@ -7005,6 +7094,14 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
 </script>
 <script>((root)=>{
   // Stock width and depth, seat width and depth, leg length, backrest height.
+  const {models}=typeof module==='object'?require('../../shared/woodkits'):root.IslandArt.woodKits;
+  // Paint, length, width (or diameter), round stock flag.
+  const stockByProject={
+    glider:[['honey',6,1],['coral',4,1]],
+    drums:[['honey',3,1.18,true],['lagoon',3,1.45]],
+    beacon:[['cream',1.6,1.65,true],['coral',1.6,1.65,true]],
+    rover:[['honey',3.2,1.1,true],['coral',3.6,1.6],['sky',1.1,1.15,true]]
+  };
   const orders=[
     ['水豚小方凳','Little stool','capybarab',4,3,2,2,2,0],
     ['柴犬渡溪橋','River crossing','shibab',3,2,6,1,1,0],
@@ -7013,9 +7110,13 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
     ['柚子小花槽','Flower bed','yuzu',3,4,3,2,'planter','種花','Plant','留出種花的空間，兩旁要能擋土。','Keep soil in and leave room for flowers.'],
     ['海灘小球門','Beach goal','shibab',4,2,4,1,'goal','射門','Kick','讓球能從橫桿下穿過。','Leave a path under the crossbar.'],
     ['水手木帆船','Sailboat','sailor',5,2,3,2,'sail','出航','Sail','讓帆接住風，船底保持平衡。','Catch the wind without tipping over.'],
-    ['森林避雨屋','Rain shelter','capybarab',5,4,3,2,'cabin','避雨','Shelter','擋住頭頂和三面的雨，留個入口。','Keep the rain out. Leave a doorway.']
+    ['森林避雨屋','Rain shelter','capybarab',5,4,3,2,'cabin','避雨','Shelter','擋住頭頂和三面的雨，留個入口。','Keep the rain out. Leave a doorway.'],
+    ['小雞滑翔機','Glider','chickenb',6,1,4,4,'glider','試飛','Fly','看看機翼和尾翼，哪一邊比較長？','Which is longer, the wing or the tail?'],
+    ['小猴雙鼓','Twin drums','monkeyb',3,1.18,3,1.45,'drums','敲鼓','Play','橫著鋸過圓木，翻立看看高低。','Cut across the log. Tip the drums up.'],
+    ['珊瑚燈塔','Beacon','sailor',1.6,1.65,1.65,1.65,'beacon','點燈','Light','從塔底往上看，顏色怎麼排？','Follow the stripes from the bottom up.'],
+    ['柴犬滾輪車','Roller car','shibab',3.2,1.1,3.6,1.6,'rover','試車','Drive','哪根圓木能讓車子滾起來？','Which log can roll under the car?']
   ].map(([zh,en,actor,w,h,x,z,kind,action,...tips],id)=>({
-    id,zh,en,actor,w,h,x,z,bridge:id===1,
+    id,zh,en,actor,w,h,x,z,bridge:id===1,stock:stockByProject[kind],
     ...(id<2?{l:kind,b:action}:{project:kind,action:[action,tips[0]],tip:tips.slice(1)})
   }));
   const W=typeof module==='object'?require('./saw'):root.Wood;
@@ -7136,7 +7237,59 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
     }
     return best;
   }
+  // Compare the painted volume in both directions. An extra seam is legal:
+  // a customer cares about the object, not the number or order of cuts.
+  function inspectKit({project},parts){
+    const G=typeof module==='object'?require('./glue'):root.Glue;
+    const goals=models[project].blocks.map(([paint,x,y,z,w,h,d,axis])=>({
+      paint,c:[x,y,z],half:[w/2,h/2,d/2],axis:axis==='y'?1:axis==='z'?2:-1
+    }));
+    function contains(p,q,pad){
+      const r=G.sub(q,p.c);
+      if(r.some((v,i)=>abs(v)>p.half[i]+pad))return false;
+      if(p.axis>=0)return hypot(...r.filter((_,i)=>i!==p.axis))<=p.half[(p.axis+1)%3]+pad;
+      if(!p.poly)return true;
+      const dot=a=>a[0]*r[0]+a[1]*r[1]+a[2]*r[2];
+      const uv=[dot(p.u),dot(p.v)];
+      return W.inside(p.poly,uv)||W.edge(p.poly,uv).d<=pad;
+    }
+    function coverage(from,to){
+      let worst=1,wrongInk=false;
+      for(const p of from){
+        const [a,b,c]=p.half;
+        let n=0,hit=0,other=0;
+        const nx=a>1.4?7:4,ny=b>1.4?7:4,nz=c>1.4?7:4;
+        for(let i=-nx;i<=nx;i++)for(let j=-ny;j<=ny;j++)for(let k=-nz;k<=nz;k++){
+          const q=G.add(p.c,[a*i/(nx+.5),b*j/(ny+.5),c*k/(nz+.5)]);
+          if(!contains(p,q,0))continue;
+          n++;
+          const covers=t=>t.axis===p.axis&&contains(t,q,.12);
+          if(to.some(t=>t.paint===p.paint&&covers(t)))hit++;
+          else if(to.some(covers))other++;
+        }
+        if(other>n*.3)wrongInk=true;
+        worst=min(worst,hit/(n||1));
+      }
+      return {worst,wrongInk};
+    }
+    let best;
+    for(let turn=0;turn<4;turn++){
+      const actual=parts.map(p=>({...p,half:G.extent(p),axis:p.radius?p.u.findIndex(Boolean):-1}));
+      const need=coverage(goals,actual),extra=coverage(actual,goals);
+      const rank=min(need.worst,extra.worst);
+      const ok=rank>=.76;
+      const wrongAxis=actual.some(p=>!goals.some(g=>g.paint===p.paint&&g.axis===p.axis));
+      const reason=ok?'done':wrongAxis?'logAxis':need.wrongInk?'stripe':
+        parts.length<goals.length?'missing':'fit';
+      if(!best||rank>best.rank||rank===best.rank&&best.reason==='logAxis'&&!wrongAxis)
+        best={project,turn,rank,reason,ok,stars:ok?(rank>.96?3:2):0};
+      const rot=([x,y,z])=>[z,y,-x];
+      parts=parts.map(p=>({...p,source:null,c:rot(p.c),u:rot(p.u),v:rot(p.v),n:rot(p.n)}));
+    }
+    return best;
+  }
   function inspect(o,parts){
+    if(o.stock)return inspectKit(o,parts);
     if(o.project)return tryProject(o,parts);
     if(o.bridge)return crossing(parts);
     const seat=parts[0],points=feet(parts),up=parts.filter(p=>p.kind==='back');
@@ -7174,6 +7327,17 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
     return {id,raw,w,h,sheet:[x,z,w,h],poly:shift(raw,[-x,-z]),kind:'seat',c:[x,0,z],
       u:[1,0,0],v:[0,0,1],n:[0,1,0]};
   }
+  function supplies(o){
+    if(!o.stock)return [timber([[0,0],[o.w,0],[o.w,o.h],[0,o.h]],0)];
+    let edge=0;
+    return o.stock.map(([paint,w,h,round],id)=>{
+      const p=timber([[0,0],[w,0],[w,h],[0,h]],id);
+      const radius=round?h/2:0;
+      p.c=[0,radius?radius-.16:0,edge+h/2];
+      edge+=h+.72;
+      return {...p,paint,radius};
+    });
+  }
   // Test both crossings and containment. Vertex bounds alone miss crossing
   // strips and can push the cutout back into an L-shaped remainder.
   function clear(A,B,gap){
@@ -7191,23 +7355,30 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
     return !B.some(p=>W.inside(A,p)||W.edge(A,p).d<gap);
   }
   function split(items,p,line,yaw=0,pitch=.91){
+    // A crosscut on a round blank is perpendicular to its length.
+    if(p.radius){
+      const x=line[0][0];
+      if(abs(x-p.sheet[0])>p.w/2-.1)return null;
+      if(abs(line.at(-1)[1]-line[0][1])<p.h*.8)return items;
+      line=[[x,0],[x,p.h]];
+    }
     const chunks=W.saw([p.raw],line);
     if(!chunks||chunks.length===1)return chunks?items:null;
     const others=items.filter(q=>q!==p),id=1+max(...items.map(q=>q.id));
     const co=Math.cos(yaw),si=Math.sin(yaw),s=Math.sin(pitch),c=Math.cos(pitch);
     const screen=([x,y,z])=>[co*x-si*z,s*(si*x+co*z)-y*c];
     const plane=([x,z])=>[x*co+z*si/s,0,z*co/s-x*si];
-    const outline=q=>q.poly.map(v=>screen(point(q,v)));
-    const occupied=others.map(q=>{
-      if(q.n[1])return outline(q);
+    const outline=q=>{
+      if(q.n[1]&&!q.radius)return q.poly.map(v=>screen(point(q,v)));
       const {x,y,w,h}=W.bounds(corners(q).map(screen));
       return [[x,y],[x+w,y],[x+w,y+h],[x,y+h]];
-    });
+    };
+    const occupied=others.map(outline);
     const origin=center(p.raw);
     const halves=chunks.map((raw,i)=>{
       const q=timber(raw,id+i),mid=center(raw);
       const start=point(p,sub(mid,origin));
-      return {...q,c:start,u:p.u,v:p.v,n:p.n,sheet:[...mid,...p.sheet.slice(2)]};
+      return {...q,paint:p.paint,radius:p.radius,c:start,u:p.u,v:p.v,n:p.n,sheet:[...mid,...p.sheet.slice(2)]};
     });
     const shapes=halves.map(outline);
     // Include thickness projected toward the camera in the visual clearance.
@@ -7259,13 +7430,13 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
   }
   function turn(items,ids,id,axis){
     const pivot=items.find(p=>p.id===id).c;
-    const rot=([x,y,z])=>axis==='y'?[z,y,-x]:[x,-z,y];
+    const rot=([x,y,z])=>axis==='y'?[z,y,-x]:axis==='z'?[-y,x,z]:[x,-z,y];
     return items.map(p=>ids.has(p.id)?{...p,moved:true,c:add(pivot,rot(sub(p.c,pivot))),
       u:rot(p.u),v:rot(p.v),n:rot(p.n)}:p);
   }
   const point=(p,[x,y],t=0)=>add(add(add(p.c,mul(p.u,x)),mul(p.v,y)),mul(p.n,t));
-  const corners=p=>p.poly.flatMap(q=>[point(p,q,-.16),point(p,q,.16)]);
-  const extent=p=>p.source?extent(p.source):p.u.map((v,i)=>abs(v)*p.w/2+abs(p.v[i])*p.h/2+abs(p.n[i])*.16);
+  const corners=p=>p.poly.flatMap(q=>[point(p,q,-(p.radius||.16)),point(p,q,p.radius||.16)]);
+  const extent=p=>p.source?extent(p.source):p.u.map((v,i)=>abs(v)*p.w/2+abs(p.v[i])*p.h/2+abs(p.n[i])*(p.radius||.16));
   function bounds(items){
     const lo=[Infinity,Infinity,Infinity],hi=lo.map(x=>-x);
     for(const p of items)extent(p).forEach((e,i)=>{
@@ -7276,6 +7447,11 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
   // Closest point on the extruded, possibly non-convex sawn outline.
   function closest(p,x){
     const q=sub(x,p.c),uv=[dot(p.u,q),dot(p.v,q)];
+    if(p.radius){
+      const radial=sub(q,mul(p.u,uv[0]));
+      const gain=p.radius/max(p.radius,hypot(...radial));
+      return add(add(p.c,mul(p.u,max(-p.w/2,min(p.w/2,uv[0])))),mul(radial,gain));
+    }
     return point(p,W.inside(p.poly,uv)?uv:W.edge(p.poly,uv).point,max(-.16,min(.16,dot(q,p.n))));
   }
   function match(items,ids,active){
@@ -7332,7 +7508,12 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
       if(min(depth(0),depth(2))<.10)continue;
       const dy=b.c[1]+eb[1]-(a.c[1]-ea[1]);
       if(dy<.001||best&&dy<best.delta[1]-.001)continue;
-      const d=[0,dy,0],raised={...a,c:add(a.c,d)};
+      // Aim near an upright end and centre the two discs on contact.
+      const d=[0,dy,0];
+      if(a.radius&&b.radius&&a.u[1]&&b.u[1]&&hypot(a.c[0]-b.c[0],a.c[2]-b.c[2])<.34){
+        d[0]=b.c[0]-a.c[0];d[2]=b.c[2]-a.c[2];
+      }
+      const raised={...a,c:add(a.c,d)};
       const snap=match([raised,b],ids,active);
       if(!snap||hypot(...snap.delta)>.09)continue;
       const score=hypot(a.c[0]-b.c[0],a.c[2]-b.c[2])+(a.id===active?0:.4);
@@ -7375,7 +7556,7 @@ window.fitIslandLook=(T,model,base,parts,material,time,room)=>{
         w:half[0]*2,h:leg?half[1]-c[1]:c[1]+half[1]-.32,skew:0};
     });
   }
-  const api={add,sub,mul,center,timber,split,clear,group,move,turn,match,ground,dock,connect,point,bounds,extent,result};
+  const api={add,sub,mul,center,timber,supplies,split,clear,group,move,turn,match,ground,dock,connect,point,bounds,extent,result};
   if(typeof module==='object')module.exports=api;else root.Glue=api;
 })(globalThis);
 </script>
@@ -7406,7 +7587,7 @@ window.woodTable=function(el,parent){
     return m;
   }
   function pose(m,p){
-    m.position.copy(vec(p.c)).addScaledVector(vec(p.n),-.16);
+    m.position.copy(vec(p.c)).addScaledVector(vec(p.n),p.radius?0:-.16);
     m.quaternion.setFromRotationMatrix(new T.Matrix4().makeBasis(vec(p.u),vec(p.v).negate(),vec(p.n)));
   }
   const smooth=t=>t*t*(3-2*t);
@@ -7415,7 +7596,7 @@ window.woodTable=function(el,parent){
   function turn(axis,pivot,ids,dy){
     settling=null;
     if(calm.matches)return;
-    rotation={t:0,ids,axis:vec(axis==='y'?[0,1,0]:[1,0,0]),pivot:vec(pivot),dy};
+    rotation={t:0,ids,axis:vec(axis==='y'?[0,1,0]:axis==='z'?[0,0,1]:[1,0,0]),pivot:vec(pivot),dy};
   }
   function drop(ids,delta){
     if(!calm.matches)settling={t:0,ids,delta:vec(delta)};
@@ -7465,17 +7646,22 @@ window.woodTable=function(el,parent){
   const saw=A.handSaw(),kerf=el.querySelector('#kerf');
   saw.visible=false;scene.add(saw);
   let guide,burst,separation;
+  // A log can roll around its length. Use the horizontal diameter even
+  // when a previous flip has turned its original local V axis upright.
+  const across=p=>p.radius?[-p.u[2],0,p.u[0]]:p.v;
+  function cutPoint(p,uv){
+    return G.point({...p,v:across(p)},G.sub(uv,p.sheet.slice(0,2)),p.radius?0:p.n[1]*.16);
+  }
   function surface(p,uv){
-    const pt=G.point(p,G.sub(uv,p.sheet.slice(0,2)),p.n[1]*.16);
-    return project(pt);
+    return project(cutPoint(p,uv));
   }
   function at(p,x,y){
     const r=el.getBoundingClientRect();
     const u=2*(x-r.x)/r.width-1,v=1-2*(y-r.y)/r.height;
     const origin=new T.Vector3(u,v,0).unproject(cam);
     const ray=cam.getWorldDirection(new T.Vector3());
-    const local=origin.addScaledVector(ray,(p.c[1]+.16-origin.y)/ray.y).sub(vec(p.c));
-    return [local.dot(vec(p.u))+p.sheet[0],local.dot(vec(p.v))+p.sheet[1]];
+    const local=origin.addScaledVector(ray,(p.c[1]+(p.radius?0:.16)-origin.y)/ray.y).sub(vec(p.c));
+    return [local.dot(vec(p.u))+p.sheet[0],local.dot(vec(across(p)))+p.sheet[1]];
   }
   function follow(p,line,cutting=false){
     guide=p?{p,line,cutting}:null;
@@ -7496,10 +7682,10 @@ window.woodTable=function(el,parent){
     const scale=min(54,r.width*.131)/unit;
     const pulse=calm.matches?0:cutting?sin(35*elapsed):sin(2*elapsed)*.12;
     saw.scale.setScalar(scale);
-    const top=G.point(p,G.sub(line.at(-1),p.sheet.slice(0,2)),p.n[1]*.16);
+    const top=cutPoint(p,line.at(-1));
     saw.position.copy(vec(top));
     saw.quaternion.copy(cam.quaternion);
-    saw.translateZ(.26*scale);
+    saw.translateZ(.26*scale+(p.radius||0));
     saw.rotateZ(dir*((y<r.height*.28?-.47:.39)+pulse*.047));
     saw.rotateY(dir===1?-.23:Math.PI+.23);
     saw.rotateX(-.3);
@@ -7582,6 +7768,10 @@ window.woodTable=function(el,parent){
       const m=meshes.get(p.id);
       pose(m,p);
       for(const mat of m.material){
+        if(p.paint){
+          mat.emissive.set(selected===p.id?0x00634c:ids.has(p.id)?0x003525:hit?.b===p.id?0x512900:0);
+          continue;
+        }
         mat.color.set(mat.map?(selected===p.id?0x6fffea:ids.has(p.id)?0x93ffdf:hit?.b===p.id?0xffdc6a:0xffffff):0xb76437);
         mat.emissive.set(selected===p.id?0x008677:hit?.b===p.id?0x994202:0x000000);
       }
@@ -7644,22 +7834,29 @@ window.woodTable=function(el,parent){
     const buttons=[...tools.children].filter(b=>!b.hidden);
     const radius=(buttons.length-1)*.5;
     let cost=Infinity,best;
-    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){
+    // Slide the arc around the held piece to keep small offcuts pickable.
+    for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]])for(const shift of [0,-step,step]){
       const along=dx?r.height:r.width;
       // Very short phones have room for a row but not a fourth vertical target.
       if(along<btn*buttons.length+4*(buttons.length-1)&&along<max(r.width,r.height))continue;
       const gap=min(step,(along-btn)/(2*radius)),pad=half+radius*gap;
       const cap=(v,l,h)=>max(l,min(h,v));
-      const px=dx?dx>0?box.max.x+step*.74:box.min.x-step*.74:cap(center.x,pad,r.width-pad);
-      const py=dy?dy>0?box.max.y+step*.74:box.min.y-step*.74:cap(center.y,pad,r.height-pad);
-      let score=dy?52:0;
+      const px=dx?dx>0?box.max.x+step*.74:box.min.x-step*.74:cap(center.x+shift,pad,r.width-pad);
+      const py=dy?dy>0?box.max.y+step*.74:box.min.y-step*.74:cap(center.y+shift,pad,r.height-pad);
+      let score=(dy?52:0)+Math.abs(shift)*.5;
       const points=buttons.map((button,index)=>{
         const i=index-radius,bow=Math.abs(i)<1?9:0;
         const u=px+(dx?dx*bow:i*gap),v=py+(dy?dy*bow:i*gap);
         const x=cap(u,half-6,r.width-half+6),y=cap(v,half-3,r.height-half+3);
         const distance=b=>Math.hypot(cap(x,b.min.x,b.max.x)-x,cap(y,b.min.y,b.max.y)-y);
         score+=Math.hypot(u-x,v-y)+.025*Math.hypot(center.x-x,center.y-y);
-        for(const a of rects)score+=max(0,half+3-distance(a.box))*(a.id===focusId?9:2);
+        for(const a of rects){
+          score+=max(0,half+3-distance(a.box))*(a.id===focusId?9:2);
+          if(held.has(a.id))continue;
+          const {min:lo,max:hi}=a.box;
+          const reach=Math.hypot((lo.x+hi.x)*.5-x,(lo.y+hi.y)*.5-y);
+          score+=max(0,half+8-reach)*12;
+        }
         if(wire)for(const [a,b] of wire)score+=max(0,step-Math.hypot(a-x,b-y))*15;
         return [x,y];
       });
@@ -7693,7 +7890,7 @@ window.woodTable=function(el,parent){
     get pivotIds(){return rotation?.ids;},
     stop(){rotation=settling=separation=burst=null;},
     get lift(){return offset;},
-    reset(){yaw=0;pitch=.91;zoom=offset=0;rotation=settling=separation=burst=null;},
+    reset(angle=0){yaw=angle;pitch=.91;zoom=offset=0;rotation=settling=separation=burst=null;},
     orbit(dx,dy){yaw-=dx*.016;pitch=max(.55,min(1.29,pitch+dy*.011));fit(true);},
     drag(dx,dy){
       const x=dx/unit,z=dy/(unit*sin(pitch));
@@ -7881,6 +8078,41 @@ window.woodTable=function(el,parent){
       b.put('stump',0xffc471,0,12,-13,30,6,26);
       b.put('orb',0xffcc34,0,y+14,25,10);
       ax=111;
+    }else if(project==='glider'){
+      x=62-124*f;
+      y+=ok?75*sin(f*PI*.83):23*sin(f*PI);
+      bank=ok?-.14*cos(f*PI):.7*f;lean=.32*sin(2*PI*f);
+      ax=x;ay=y+.32*u;az=0;size=13;face=-1.3;
+      if(!ok)ay+=16*sin(f*PI);
+    }else if(project==='drums'){
+      for(const sign of [-1,1]){
+        const beat=ok?abs(sin((f*2+(sign+1)*.25)*PI)):1;
+        const top=y+u*(1.82+.5*sign);
+        const px=sign*.75*u,py=top+6+22*beat;
+        b.put('cylinder',0x9b542e,px,py+14,0,2,16,2);
+        b.put('orb',0xff7863,px,py,0,6);
+        if(beat<.35)b.put('orb',0xfff099,px,top+2,0,19,3,19);
+      }
+      hop=ok?abs(sin(f*4*PI)):0;ay+=hop*12;
+    }else if(project==='beacon'){
+      if(ok){
+        const top=y+Glue.bounds(pieces).size[1]*u;
+        b.put('cylinder',0x266d83,x,top,0,32,3,32);
+        b.put('orb',0xffda50,x,top+10,0,16,14,16);
+        b.put('orb',0xfff8bf,x,top+11,9,10);
+        for(let j=0;j<6;j++){
+          const a=f*5+j*PI/3,r=21+f*24;
+          b.put('orb',0xffe478,r*cos(a),top+12,r*sin(a),3+f*2);
+        }
+      }else bank=.22*sin(f*PI*3);
+    }else if(project==='rover'){
+      x=ok?68-136*f:18*sin(f*PI);bank=ok?0:-.36*f;
+      ax=x-.64*u;ay=y+1.42*u;az=0;size=14;face=-1.4;
+      if(ok)for(const m of build.children){
+        if(!m.userData.wheel)continue;
+        const {base,sign,radius}=m.userData.wheel;
+        m.quaternion.copy(base);m.rotateX(sign*136*f/(u*radius));
+      }
     }else if(project==='stairs'){
       const n=f*(ok?3:1.65);
       ax=mix(-2*u,u,n/3);ay+=u*.32*Math.floor(n);
@@ -8058,7 +8290,14 @@ window.woodTable=function(el,parent){
     },
     sit(result,end){
       table.hide();model.visible=false;build.visible=true;
-      for(const p of pieces)build.add(table.mesh(p,stock.id%3));
+      for(const p of pieces){
+        const m=table.mesh(p,stock.id%3);
+        if(stock.project==='rover'&&p.radius&&p.paint==='honey'){
+          const axis=new THREE.Vector3(...p.u).applyAxisAngle(new THREE.Vector3(0,1,0),result.turn*PI/2);
+          m.userData.wheel={base:m.quaternion.clone(),sign:axis.z,radius:p.radius};
+        }
+        build.add(m);
+      }
       trial=result;elapsed=0;settled=false;callback=end;
     },
     resize,table
@@ -8215,16 +8454,17 @@ window.woodTable=function(el,parent){
       $('#'+id).setAttribute('aria-label',tr(zh,en));
   }
   const linked=id=>links.some(pair=>pair.includes(id));
+  const canSaw=p=>p.radius?!p.u[1]:p.n[1];
   const stock=()=>items.filter(q=>!linked(q.id));
   const active=()=>items.find(p=>p.id===selected);
   const group=()=>G.group(links,selected);
   const enabled=()=>phase==='work'&&!modal.open;
   function draw(){
     if(mode||phase!=='work')return view.follow(null);
-    const available=stock().filter(q=>q.n[1]);
+    const available=stock().filter(canSaw);
     const q=available.find(p=>p.id===pending?.id)||available[0];
     if(!q)return view.follow(null);
-    const p=W.edge(q.raw,[q.sheet[0]-q.w,q.sheet[1]+q.h*.15]).point;
+    const p=q.radius?[q.sheet[0],0]:W.edge(q.raw,[q.sheet[0]-q.w,q.sheet[1]+q.h*.15]).point;
     view.follow(q,pending?.id===q.id?pending.line:[p]);
   }
   function sync(fit=true){
@@ -8243,8 +8483,10 @@ window.woodTable=function(el,parent){
         tr('看影子移動，靠近另一塊木料。','Guide the shadow near another piece.'));
     }else{
       notice(!stock().length?tr('木料已黏合，可先拆開。','Split a joint before sawing.'):
-        !stock().some(p=>p.n[1])?tr('先回組裝把木料翻平。','Flip a board flat before cutting.'):
+        !stock().some(canSaw)?tr('先回組裝把木料翻平。','Flip a board flat before cutting.'):
+        pending&&stock().some(p=>p.radius&&p.id===pending.id)?tr('從橘點繼續橫鋸到另一側。','Continue across from the dot.'):
         pending?tr('從橘點接著鋸到邊緣。','Saw from the dot to the edge.'):
+        o.stock&&items.length===o.stock.length?tr(...o.tip):
         items.length>1?tr('挑一塊繼續鋸，或選「組裝」。','Saw another piece or choose Build.'):
         o.project?tr(...o.tip):
         o.bridge?tr('木板太短了，想辦法把橋接長。','Can you make a longer bridge?'):
@@ -8266,8 +8508,8 @@ window.woodTable=function(el,parent){
   function start(id){
     down=null;o=orders[id];player.id=id;save();phase='work';
     $('#result').hidden=true;$('#game').inert=false;
-    items=[G.timber(Joinery.stock(o),0)];links=[];selected=null;
-    pending=null;history=[];mode=false;view.reset();
+    items=G.supplies(o);links=[];selected=null;
+    pending=null;history=[];mode=false;view.reset(items.some(p=>p.radius)?.34:0);
     translate();show();
   }
   function cancel(){
@@ -8288,8 +8530,9 @@ window.woodTable=function(el,parent){
   }
   function cut(q,line){
     if(line.length<2)return draw();
-    line[line.length-1]=edge(q,line.at(-1));
+    if(!q.radius)line[line.length-1]=edge(q,line.at(-1));
     const next=view.split(q,line);
+    if(!next&&q.radius){draw();return notice(tr('靠圓木中間一點再鋸。','Start farther from the end.'));}
     if(!next){draw();return notice(tr('鋸線交叉了，再試一次。','The cut crossed itself. Try again.'));}
     keep();
     if(next===items){
@@ -8300,14 +8543,14 @@ window.woodTable=function(el,parent){
     show(!pending);tone(...(pending?[185]:[248,370]));
   }
   function startSaw(e){
-    const list=stock().filter(q=>q.n[1]).map(q=>{
+    const list=stock().filter(canSaw).map(q=>{
       const p=view.at(q,e.clientX,e.clientY);
       const resume=pending?.id===q.id&&W.distance(p,pending.line.at(-1))<.28;
       return {q,p,resume,d:resume?-1:W.inside(q.raw,p)?0:W.edge(q.raw,p).d};
     }).sort((a,b)=>a.d-b.d);
     if(!list.length||list[0].d>.22)return;
     const {q,p,resume}=list[0];
-    const line=resume?pending.line.slice():[edge(q,p)];
+    const line=resume?pending.line.slice():q.radius?[[p[0],p[1]<q.h/2?0:q.h]]:[edge(q,p)];
     down={id:e.pointerId,line,q};view.follow(q,line,true);
     table.setPointerCapture(e.pointerId);
   }
@@ -8345,6 +8588,10 @@ window.woodTable=function(el,parent){
       items=G.move(d.before.items,group(),view.drag(x-d.x,y-d.y));sync(false);
     }else{
       const p=view.at(d.q,e.clientX,e.clientY);
+      if(d.q.radius){
+        p[0]=d.line[0][0];
+        p[1]=Math.max(0,Math.min(d.q.h,p[1]));
+      }
       if(W.distance(p,d.line.at(-1))<.025)return;
       d.line.push(p);view.follow(d.q,d.line,true);
       if(d.line.length%4===0)chips([e.clientX,e.clientY]);
@@ -8370,7 +8617,7 @@ window.woodTable=function(el,parent){
   for(const id of ['yaw','flip'])$('#'+id).onclick=()=>{
     if(!active()||down||view.turning)return;
     keep();
-    const ids=group(),axis=id==='yaw'?'y':'x',old=active().c[1];
+    const ids=group(),axis=id==='yaw'?'y':active().radius&&active().u[0]?'z':'x',old=active().c[1];
     items=G.ground(G.turn(items,ids,selected,axis),ids);
     view.turn(axis,active().c,ids,active().c[1]-old);
     show();tone(320);
@@ -8425,10 +8672,17 @@ window.woodTable=function(el,parent){
     if(!enabled()||!parts.length||view.turning)return;
     cancel();show();phase='trial';$('#tools').hidden=true;view.follow(null);$('#game').inert=true;
     const v=inspect(o,parts);
+    if(o.project==='drums'&&v.ok&&!calm.matches){
+      for(let i=0;i<4;i++)setTimeout(()=>{if(phase==='trial')tone(i%2?196:330);},350+i*457);
+    }
     scene.sit(v,()=>{
       phase='result';$('#result').hidden=false;
       if(v.ok){player.best[o.id]=Math.max(v.stars,player.best[o.id]);save();}
       const reasons={
+        logAxis:tr('轉轉圓木，看看年輪應該朝哪邊。','Which way should the rings face?'),
+        stripe:tr('顏色放錯了，對照樣品再排一次。','Match the colour positions on the model.'),
+        missing:tr('還少了一部分，看看剩下的木料。','Something is missing. Check the spare wood.'),
+        fit:tr('對照樣品，看看長短和位置。','Check the lengths and positions.'),
         done:tr('太好了，正是我需要的！','Just what I needed!'),
         blades:tr('有一邊太短了，扇葉要伸向四方。','Extend the blades in all four directions.'),
         hub:tr('扇葉要在中心交叉，四角留空。','Cross the blades at the centre.'),
@@ -8491,7 +8745,8 @@ window.woodTable=function(el,parent){
     $('article').append(p);
   };
   $('#close').onclick=()=>modal.close();
-  start(player.id);
+  const requested=Number(new URLSearchParams(location.search).get('order'))-1;
+  start(orders[requested]?requested:player.id);
 })();
 </script>
 </body></html>
